@@ -40,10 +40,8 @@ const seats=n=>sprite('m'+n,96,96,q=>{for(let i=0;i<n*2;i++){const a=i<2?i*Math.
 const waitSprite=k=>sprite('w'+k,64,64,q=>{q.lineJoin='round';sym(q,k,18);q.fillStyle='#fff';q.fill();sym(q,k,17);q.strokeStyle=RED;q.lineWidth=2.2;q.setLineDash([4.5,3.6]);q.stroke()});
 const lostSprite=()=>sprite('lost',64,64,q=>{rr(q,-16,-16,32,32,7,'#8a849c');q.fillStyle='#fff';q.fillRect(-8,-8,16,3.6);q.fillRect(-1.8,-8,3.6,17)});
 const beanSprite=c=>sprite('b'+c,20,24,q=>{q.rotate(.5);q.fillStyle='#fff';q.beginPath();q.ellipse(0,0,6.8,9.2,0,0,7);q.fill();q.fillStyle=c;q.beginPath();q.ellipse(0,0,5.2,7.6,0,0,7);q.fill();q.strokeStyle='rgba(255,255,255,.85)';q.lineWidth=1.3;q.beginPath();q.moveTo(.5,-7);q.bezierCurveTo(-3,-2,3,2,-.5,7);q.stroke()});
-/* la tostaduría es la única pieza con detalle: techo de dientes de sierra, chimenea y tambor de vidrio */
-const homeSprite=()=>sprite('home',120,120,q=>{q.fillStyle='rgba(70,58,40,.22)';q.beginPath();q.roundRect(-43,-31,78,74,9);q.fill();rr(q,-37,-39,76,78,8,INK);q.save();rr(q,-34,-36,70,72,6);q.clip();
-  for(let i=0;i<4;i++){rect(q,-34,-36+i*18,70,18,'#b8674a');rect(q,-34,-36+i*18,70,7,'#d08a68');rect(q,-34,-19.5+i*18,70,1.5,'#8f4a33')}q.restore();
-  disc(q,-22,-25,7.5,INK);disc(q,-22,-25,4.5,'#5a4d44');disc(q,1,5,25,INK);disc(q,1,5,22,'#efe9dc')});
+/* la tostaduría es la única pieza con detalle; comparte trazos con las ilustraciones (art.js) */
+const homeSprite=()=>sprite('home',120,120,q=>{q.save();q.translate(-3,4);q.fillStyle='rgba(70,58,40,.2)';for(const i of[1,3])q.fill(new Path2D(HOUSE[i][0]));q.restore();for(const[d,c]of HOUSE){q.fillStyle=c;q.fill(new Path2D(d))}disc(q,0,14,21,CREAM)});
 const vanSprite=r=>sprite('v'+r,34,22,q=>{rr(q,-12.5,-7,25,14,4,'#fff');rr(q,-11,-5.5,22,11,3,RCOL[r]);rr(q,-9,-3.6,10.5,7.2,1.4,'rgba(255,255,255,.3)');rr(q,4,-4,3.4,8,1.2,'#fff')});
 const glow=()=>sprite('glow',120,120,q=>{const a=q.createRadialGradient(0,0,2,0,0,60);a.addColorStop(0,'rgba(255,205,120,.8)');a.addColorStop(.35,'rgba(255,180,90,.25)');a.addColorStop(1,'rgba(255,160,60,0)');q.fillStyle=a;q.fillRect(-60,-60,120,120)});
 const boatSpr=()=>sprite('boat',70,30,q=>{q.fillStyle=INK;q.beginPath();q.moveTo(-28,-8);q.lineTo(14,-8);q.quadraticCurveTo(28,-4,31,0);q.quadraticCurveTo(28,4,14,8);q.lineTo(-28,8);q.closePath();q.fill();rr(q,-24,-5,11,10,2,'#fff');for(let i=0;i<3;i++)rr(q,-9+i*8,-4.5,6.4,9,2,i&1?'#c9ad82':'#dcc39b')});
@@ -123,12 +121,12 @@ function draw(dt){
     for(const b of S.bikes){const G=bikeGeo(b);if(!G)continue;const p=posAt(G,b.s);if(!vis(p[0],p[1],30))continue;g.save();g.translate(p[0],p[1]);g.rotate(p[2]);put(bikeSpr(),0,0,.9*k);g.restore()}}
   /* tostadurías: el tambor gira con el color del tueste y el aro muestra las tazas listas */
   S.homes.forEach((h,hi)=>{const x=h.x*C+50,y=h.y*C+50;if(!vis(x,y,120))return;if(nt){g.globalCompositeOperation='lighter';g.globalAlpha=nt*.7;put(glow(),x,y,1.8*k);g.globalCompositeOperation='source-over';g.globalAlpha=1}
-    g.save();g.translate(x,y);g.scale(k,k);put(homeSprite(),0,0);g.lineCap='butt';ring(1,5,18.500,clamp(h.stock/stockCap(h),0,1),'#3f8a63',4);disc(g,1,5,14.5,ROAST[h.roast]);
-    g.save();g.translate(1,5);if(!calm)g.rotate(S.t*1.4+hi);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.lineCap='round';g.beginPath();for(let i=0;i<3;i++){const t=i*2.094;g.moveTo(4*Math.cos(t),4*Math.sin(t));g.lineTo(11*Math.cos(t+.5),11*Math.sin(t+.5))}g.stroke();g.restore();
-    if(!calm)for(let i=0;i<3;i++){const q=(S.t*.3+i/3)%1;g.globalAlpha=(1-q)*.5;disc(g,-22-q*12+Math.sin(q*6+i)*2,-27-q*26,3+q*6,'#fff')}g.globalAlpha=1;
+    g.save();g.translate(x,y);g.scale(k,k);put(homeSprite(),0,0);g.lineCap='butt';ring(0,14,17.500,clamp(h.stock/stockCap(h),0,1),'#3f8a63',4);disc(g,0,14,13.500,ROAST[h.roast]);
+    g.save();g.translate(0,14);if(!calm)g.rotate(S.t*1.4+hi);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.lineCap='round';g.beginPath();for(let i=0;i<3;i++){const t=i*2.094;g.moveTo(4*Math.cos(t),4*Math.sin(t));g.lineTo(11*Math.cos(t+.5),11*Math.sin(t+.5))}g.stroke();g.restore();
+    if(!calm)for(let i=0;i<3;i++){const q=(S.t*.3+i/3)%1;g.globalAlpha=(1-q)*.5;disc(g,26+q*11+Math.sin(q*6+i)*2,-49-q*24,3+q*6,'#fff')}g.globalAlpha=1;
     /* colores de ruta que quedan por dibujar */
-    const fr=S.routes.map((r,i)=>i).filter(i=>!S.routes[i].on).slice(0,freeRoutes());fr.forEach((r,i)=>{const X=27-i*12;disc(g,X,-27,5.4,'#fff');disc(g,X,-27,4,RCOL[r])});
-    if(h.fresh){const b=calm?0:Math.sin(T*3)*2.5;put(beanSprite('#b2773a'),1,-54+b,1.3)}g.restore()});
+    const fr=S.routes.map((r,i)=>i).filter(i=>!S.routes[i].on).slice(0,freeRoutes());fr.forEach((r,i)=>{const Y=-4+i*12;disc(g,29,Y,5.4,'#fff');disc(g,29,Y,4,RCOL[r])});
+    if(h.fresh){const b=calm?0:Math.sin(T*3)*2.5;put(beanSprite('#b2773a'),-6,-58+b,1.3)}g.restore()});
   /* cafés */
   alerts=[];const pt=.5+.5*Math.sin(T*6),names=cam.z>.84;
   for(let i=0;i<S.shops.length;i++){const o=S.shops[i];if(!o.lost&&(!o.open||o.a>.2)&&(!vis(o.x,o.y,0)||(o.y-y0)*cam.z<safeT-34))alerts.push([o,i]);if(!vis(o.x,o.y,60))continue;const age=S.t-o.t,pop=age<.4&&!calm?.4+.6*Math.sin(Math.min(1,age/.4)*1.9)/.946:1;
@@ -210,45 +208,53 @@ addEventListener('keydown',e=>{if(!playing||e.metaKey||e.ctrlKey||document.query
 /* ---------- PANELES CHICOS: una ruta o un café ---------- */
 let sheet=null;
 function closeSheet(){sheet=null;sel=-1;$('sheet').className='';$('sheet').innerHTML='';dirtyUI=1}
-const head=(t,s)=>`<header><div><h2>${t}</h2><p id="sub">${s||''}</p></div><button class="x" data-a="close" aria-label="Close">×</button></header>`;
-function openSheet(k,i){sheet={k,i};let h='';if(k=='route'){sel=i;h=head(`<i class="dot" style="background:${RCOL[i]}"></i>${RNAME[i]} route`)+`<div class="row"><div class="step"><button data-a="vm" aria-label="Move a van away">−</button><b id="rv"></b><button data-a="vp" aria-label="Bring a van here">+</button></div><button class="btn" data-a="del">Remove</button></div>`}
-  else{sel=-1;const s=S.shops[i];h=head(s.n);if(!s.lost){const rs=S.routes.map((r,j)=>j).filter(j=>S.routes[j].on&&S.routes[j].stops.includes(i));h+='<div class="row">'+rs.map(r=>`<button class="btn" data-a="rm" data-r="${r}"><i class="dot" style="background:${RCOL[r]}"></i>Take off route</button>`).join('')+'</div>'}}
+const X_='<button class="x" data-a="close" aria-label="Close">×</button>';
+function openSheet(k,i){sheet={k,i};let h='';if(k=='route'){sel=i;const R=S.routes[i],u=`<u style="background:${RCOL[i]}"></u>`;h=`<header><h2>${RNAME[i]} route</h2>${X_}</header><div class="lineup">${houseI(S.homes[R.home].roast)}${R.stops.map(j=>u+symI(S.shops[j].k,'#fff')).join('')}</div><p id="sub"></p><div class="row"><div class="step"><button data-a="vm" aria-label="Move a van away">−</button><b id="rv"></b><button data-a="vp" aria-label="Bring a van here">+</button></div><button class="btn" data-a="del">Remove</button></div>`}
+  else{sel=-1;const s=S.shops[i],t=TASTE[s.w],any=!s.k;h=`<header><div class="hh">${symI(s.k,s.lost?'none':s.k?ROAST[t.r]:INK)}<div><h2>${s.n}</h2><p>${s.lost?'Titan runs it now':KIND[s.k].n}</p></div></div>${X_}</header>`;
+    if(!s.lost){h+=`<div class="fx"><div>Likes<b>${beanI(any?'#8a5530':ROAST[t.r])}${any?'Any roast':t.n[0].toUpperCase()+t.n.slice(1)}</b></div><div>On the shelf<b><span class="meter"><i id="sb"></i></span></b></div></div><p id="sub"></p>`;const rs=S.routes.map((r,j)=>j).filter(j=>S.routes[j].on&&S.routes[j].stops.includes(i));h+='<div class="row">'+rs.map(r=>`<button class="btn" data-a="rm" data-r="${r}"><i class="dot" style="background:${RCOL[r]}"></i>Take off route</button>`).join('')+'</div>'}}
   $('sheet').innerHTML=h;$('sheet').className='on';liveSheet()}
 function liveSheet(){if(!sheet)return;const el=$('sheet');
-  if(sheet.k=='route'){if(!geo[sheet.i])return;const n=vansOn(sheet.i),R=S.routes[sheet.i],a=geo[sheet.i].len/vanSpeed(),p=brewOf(S.homes[R.home]).peak;set('rv',$('rv'),n+(n==1?' van':' vans'));set('sub',$('sub'),`From ${S.homes[R.home].n}. `+(a<=p?'Fresh to the last stop.':'The last stop gets stale coffee.'));el.querySelector('[data-a=vm]').disabled=n<2||S.routes.filter(r=>r.on).length<2;return}
-  const s=S.shops[sheet.i],on=onRoute(sheet.i)||CT.gad=='hub'&&hubOf(sheet.i)>=0;let t;
-  if(s.lost)t='Titan runs it now.';else{t=KIND[s.k].n+(s.k?`. Likes ${TASTE[s.w].n} roast`+(s.k==2?' and fine beans.':'.'):'. Happy with any roast.');
-    if(!s.open)t+=on?' Opens with its first delivery.':' Wants to open: draw a route here.';else if((s.rf??1)<.7)t+=` Gets ${RN_[s.br].toLowerCase()} instead, so it runs out sooner.`;else if((s.bf??1)<.8)t+=' The blend is too plain for it.';else if(s.f<.8)t+=' Coffee arrives stale.';else if(s.num<=0)t+=' Out of coffee!';if(s.hub){const n=reach(sheet.i).length;t+=n?` Its bikes reach ${n} café${n>1?'s':''}.`:' No cafés within reach of its bikes yet.'}}
-  set('sub',$('sub'),t)}
+  if(sheet.k=='route'){if(!geo[sheet.i])return;const n=vansOn(sheet.i),R=S.routes[sheet.i],a=geo[sheet.i].len/vanSpeed(),p=brewOf(S.homes[R.home]).peak;set('rv',$('rv'),n+(n==1?' van':' vans'));set('sub',$('sub'),a<=p?'Fresh all the way to the last stop.':'The last stop gets stale coffee.');$('sub').className=a<=p?'':'bad';el.querySelector('[data-a=vm]').disabled=n<2||S.routes.filter(r=>r.on).length<2;return}
+  const s=S.shops[sheet.i];if(s.lost)return;const on=onRoute(sheet.i)||CT.gad=='hub'&&hubOf(sheet.i)>=0;let t='',bad=1;
+  if(!s.open){t=on?'Opens with its first delivery.':'Draw a route here to open it.';bad=0}else if(s.num<=0)t='Out of coffee.';else if((s.rf??1)<.7)t=`Gets ${RN_[s.br].toLowerCase()} roast instead, so it runs out sooner.`;else if((s.bf??1)<.8)t='The blend is too plain for a tasting room.';else if(s.f<.8)t='Coffee arrives stale.';
+  else{bad=0;if(s.hub){const n=reach(sheet.i).length;t=n?`Its bikes reach ${n} café${n>1?'s':''}.`:'No cafés within reach of its bikes yet.'}}
+  set('sub',$('sub'),t);$('sub').className=bad?'bad':'';$('sb').style.width=clamp(s.num/shopCap(s),0,1)*100+'%'}
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!sheet)return;const d=b.dataset;
   if(d.a=='close')closeSheet();else if(d.a=='vp'){if(!moreVans(sheet.i))say(full(sheet.i)?`Narrow streets. ${vmaxOf(sheet.i)} vans at most here.`:'Every other route needs its van.');liveSheet()}else if(d.a=='vm'){lessVans(sheet.i);liveSheet()}else if(d.a=='del'){const r=sheet.i;closeSheet();delRoute(r)}
   else if(d.a=='rm'){const i=sheet.i;setStops(+d.r,S.routes[+d.r].stops.filter(q=>q!=i));openSheet('shop',i)}});
 
 /* ---------- LA TOSTADURÍA: pantalla completa, el reloj se detiene mientras mezclas ---------- */
 const dots=(n,c='')=>`<span class="q ${c}" aria-label="Quality ${n} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'f':''}"></i>`).join('')}</span>`;
-const SVGK=['<path d="M8 1l7 7-7 7-7-7z"/>','<circle cx="8" cy="8" r="6.500"/>','<path d="M8 .8l6.300 3.600v7.200L8 15.200 1.700 11.600V4.400z"/>'];
+/* la ficha de un origen: la misma en el mercado y en la guía */
+const info=b=>{const q=BEANS[b];return`<div class="bi"><header><h3>${q.n}</h3><span>${q.c}</span>${dots(q.q)}</header><p class="tr">${trait(q.t)}<span><b>${TRAIT[q.t].n}.</b> ${TRAIT[q.t].d}</span></p><p>Tastes of ${q.d.replace(', ',' and ')}. Up to ${CAP[q.q]}% of a blend.</p></div>`};
+const tip=t=>{$('bplace').textContent=t||S.homes[bench].n+' Roastery';$('bplace').className=t?'bad':''};
 const TIME=['Dawn','Morning','Golden','Midday','Dusk','Evening','Midnight'],MOOD={hardy:'Harbour',rich:'Velvet',quick:'Sprint',lasting:'Lantern',bright:'Garden'};
 const brewName=h=>TIME[h.roast]+' '+MOOD[BEANS[h.mix.slice().sort((a,b)=>b[1]-a[1])[0][0]].t];
 const mine=hi=>S.shops.filter((s,i)=>!s.lost&&S.routes.some(r=>r.on&&r.home==hi&&r.stops.includes(i)));
 function openBench(i){closeSheet();draft=null;press=null;bench=i;S.homes[i].fresh=0;$('note').className='';
-  $('tabs').innerHTML=S.homes.length>1?S.homes.map((h,j)=>`<button data-h="${j}" class="${j==i?'on':''}">${h.n}</button>`).join(''):'';
-  $('roast').innerHTML=ROAST.map((c,j)=>`<button data-r="${j}" style="background:${c}" aria-label="${RN_[j]} roast"></button>`).join('');
-  $('beans').innerHTML=S.beans.map(b=>{const q=BEANS[b];return`<button data-b="${b}"><i class="dot" style="background:${q.k}"></i><span><b>${q.n}</b><small>${TRAIT[q.t].n}, up to ${CAP[q.q]}%</small></span>${dots(q.q)}</button>`}).join('');
+  $('tabs').innerHTML=S.homes.length>1?S.homes.map((h,j)=>`<button data-h="${j}" class="${j==i?'on':''}"><i style="background:${ROAST[h.roast]}"></i>${h.n}</button>`).join(''):'';
+  $('roast').innerHTML=ROAST.map((c,j)=>`<button data-r="${j}" aria-label="${RN_[j]} roast">${beanI(c)}</button>`).join('');
+  $('beans').innerHTML=S.beans.map(b=>`<button data-b="${b}" aria-label="${BEANS[b].n}, quality ${BEANS[b].q}, ${TRAIT[BEANS[b].t].n}">${bag(b)}<span>${BEANS[b].n}</span></button>`).join('');
   const w=[[],[],[],[],[],[],[]];for(const s of mine(i))if(s.k)w[TASTE[s.w].r].push(s.k);
-  $('wish').innerHTML=w.map(l=>`<span>${l.length?`<svg viewBox="0 0 16 16">${SVGK[l.includes(2)?2:1]}</svg>${l.length}`:''}</span>`).join('');
+  $('wish').innerHTML=w.map(l=>`<span>${l.length?symI(l.includes(2)?2:1)+l.length:''}</span>`).join('');
   $('bench').className='on';benchLayers();benchLive()}
-function benchLayers(){const h=S.homes[bench];$('jar').innerHTML=h.mix.map((m,i)=>`<div class="lay" data-l="${i}" style="background:${BEANS[m[0]].k}"><span></span></div>`).join('')+h.mix.slice(1).map((m,i)=>`<button class="grip" data-g="${i}" aria-label="Drag to change the blend"></button>`).join('');
+function benchLayers(){const h=S.homes[bench];$('jar').innerHTML=h.mix.map((m,i)=>`<div class="lay" data-l="${i}" style="background-color:${BEANS[m[0]].k}"></div>`).join('')+h.mix.slice(1).map((m,i)=>`<button class="grip" data-g="${i}" aria-label="Drag to change the blend"></button>`).join('');
+  $('labs').innerHTML=h.mix.map(m=>`<div><b>${BEANS[m[0]].n}</b><small>${trait(BEANS[m[0]].t)}${TRAIT[BEANS[m[0]].t].n}</small><em></em></div>`).join('');
   for(const b of $('beans').children){const on=h.mix.some(m=>m[0]==+b.dataset.b);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
 function benchLive(){const h=S.homes[bench],b=brewOf(h),l=mine(bench),c=cup(h),n=l.filter(s=>fit(c,s)>=.8).length;let y=0;
   $('bname').textContent=brewName(h);
-  h.mix.forEach((m,i)=>{const e=$('jar').querySelector(`[data-l="${i}"]`);e.style.top=y+'%';e.style.height=m[1]+'%';e.firstChild.textContent=m[1]>=10?m[1]+'%':'';y+=m[1];const q=$('jar').querySelector(`[data-g="${i}"]`);if(q)q.style.top=y+'%'});
+  h.mix.forEach((m,i)=>{const e=$('jar').querySelector(`[data-l="${i}"]`);e.style.top=y+'%';e.style.height=m[1]+'%';y+=m[1];const q=$('jar').querySelector(`[data-g="${i}"]`);if(q)q.style.top=y+'%'});
+  if(memo.house!=h.roast+'|'+bench){memo.house=h.roast+'|'+bench;$('bhouse').innerHTML=houseI(h.roast)}const tb=$('tabs').children[bench];if(tb)tb.firstChild.style.background=ROAST[h.roast];
   for(const e of $('roast').children){const on=+e.dataset.r==h.roast;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)}
   $('rname').textContent=RN_[h.roast]+' roast';$('happy').textContent=l.length?(n==l.length?(n==1?'Its café loves it':`All ${n} cafés love it`):`${n} of ${l.length} cafés love it`):'No cafés on its routes yet';
-  $('sQ').innerHTML=dots(Math.round(b.q));$('sR').textContent=Math.round(b.rate*60)+' a minute';$('sF').textContent=Math.round(b.peak)+' seconds';
-  const fine=l.some(s=>s.k==2);$('tip').textContent=fine&&b.q<fineNeed()?'Your tasting rooms want a finer blend.':''}
+  $('sQ').innerHTML=dots(Math.round(b.q));$('sR').textContent=Math.round(b.rate*60);$('sF').textContent=Math.round(b.peak)+' seconds';
+  const fine=l.some(s=>s.k==2);tip(fine&&b.q<fineNeed()?'Tasting rooms want finer beans':'')
+  /* cada etiqueta sigue a su capa sin encimarse con las demás */
+  {const H=$('labs').clientHeight,n=h.mix.length,gap=Math.min(52,H/n);let a=0;const c=h.mix.map(m=>{const v=(a+m[1]/2)/100*H;a+=m[1];return v});for(let i=0;i<n;i++)c[i]=Math.max(c[i],i?c[i-1]+gap:gap/2);for(let i=n-1;i>=0;i--)c[i]=Math.min(c[i],i<n-1?c[i+1]-gap:H-gap/2);
+    h.mix.forEach((m,i)=>{const e=$('labs').children[i];e.style.top=c[i]+'px';e.lastChild.textContent=m[1]+'%'})}}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)openBench(+b.dataset.h)};
 $('beans').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=S.homes[bench],i=+b.dataset.b,had=h.mix.some(m=>m[0]==i);
-  if(!(had?dropBean:addBean)(h,i))$('tip').textContent=had?(h.mix.length<2?'A blend needs at least one bean.':'The other beans cannot fill the jar.'):'Four beans at most.';else{benchLayers();benchLive();note(PENTA[i%8],.045,.25)}};
+  if(!(had?dropBean:addBean)(h,i))tip(had?(h.mix.length<2?'A blend needs at least one bean':'The other beans cannot fill the jar'):'Four beans at most');else{benchLayers();benchLive();note(PENTA[i%8],.045,.25)}};
 /* tueste y frontera de la mezcla: el dedo puede deslizar */
 let rd=false,gd=-1;const roastAt=x=>{const r=$('roast').getBoundingClientRect(),v=clamp(Math.floor((x-r.left)/r.width*7),0,6),h=S.homes[bench];if(v!=h.roast){h.roast=v;benchLive();note(PENTA[v],.045,.2)}};
 $('roast').onpointerdown=e=>{rd=true;$('roast').setPointerCapture?.(e.pointerId);roastAt(e.clientX)};$('roast').onpointermove=e=>{if(rd)roastAt(e.clientX)};$('roast').onpointerup=$('roast').onpointercancel=()=>rd=false;
@@ -269,13 +275,12 @@ function hud(){set('cup',$('cups'),S.cups.toLocaleString('en-GB')+(S.cups==1?' c
   if(!dirtyUI)return;dirtyUI=0;$('lives').innerHTML=S.lost?[0,1,2].map(i=>`<i class="${i<S.lost?'gone':''}"></i>`).join(''):'';$('lives').setAttribute('aria-label',`Cafés lost: ${S.lost} of 3`);safeT=$('top').getBoundingClientRect().bottom+26}
 
 /* ---------- PANTALLAS ---------- */
-const CI={hub:'M6 11a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM6 13.200a2.800 2.800 0 1 1 0 5.600 2.800 2.800 0 0 1 0-5.600zM18 11a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM18 13.200a2.800 2.800 0 1 1 0 5.600 2.800 2.800 0 0 1 0-5.600zM8 5h5l5.500 11-1.800.9L14 11.500 11 17H9l3.400-6.200L11.700 7H8z',van:'M2 7h12v10H2zM15.500 9H19l3 4v4h-6.500zM6 15.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM18 15.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',route:'M4 15h5v5H4zM18 3a4 4 0 1 1-1 7.900L11.500 17H10v-2.500h.5l4.500-5A4 4 0 0 1 18 3z',drum:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM11 7h2v5h-2zM15.500 14.500l1.200-1.600-4.200-2.500-1 1.800z',cap:'M3 8l9-5 9 5v9l-9 5-9-5zM12 5.300L6.500 8.300 12 11.400l5.500-3.100z',speed:'M12 4a10 10 0 0 0-10 10c0 2 .6 4 1.700 5.500h16.600A10 10 0 0 0 12 4zM11 15L16.500 8.500 14 16.500z',cold:'M11 2h2v5l3-2 1 1.700-4 2.700v1.700l1.500-.9.300-4.700 2 .1-.2 3.500 4.300-2.500 1 1.700-4.300 2.500 3.200 1.600-.9 1.800-4.300-2.100-1.500.900 1.500.900 4.300-2.100.9 1.800-3.200 1.600 4.300 2.500-1 1.700-4.300-2.500.2 3.500-2 .1-.3-4.700-1.500-.900v1.700l4 2.700-1 1.700-3-2v5h-2v-5l-3 2-1-1.700 4-2.700v-1.700l-1.500.9-.3 4.700-2-.1.2-3.500-4.300 2.500-1-1.700 4.300-2.500-3.200-1.600.9-1.800 4.300 2.100 1.500-.9-1.500-.9-4.300 2.100-.9-1.800 3.200-1.600-4.300-2.500 1-1.700 4.300 2.500-.2-3.500 2-.1.3 4.700 1.500.9V9.400l-4-2.700 1-1.700 3 2z',shelf:'M2 9h20v2H2zM2 19h20v2H2zM4 4h4v4H4zM10 3h4v5h-4zM16 5h4v3h-4zM5 13h4v5H5zM12 14h7v4h-7z',home:'M2 21V10l6 3.500V10l6 3.500V4h5v17zM6 16v2.500h3V16zM12 16v2.500h3V16z',back:'M12 21C2 14 2 9 4.500 6.500S11 5.500 12 8c1-2.500 5-4 7.500-1.500S22 14 12 21z'};
 const show=(i,v)=>$(i).classList.toggle('on',v);let took=[];
 function boatIn(){$('note').className='';draft=null;press=null;closeSheet();dirtyUI=1;const m=MONTHS[S.month%12];
-  if(S.market){took=[];$('markT').textContent=`Beans for ${m}`;$('mark').innerHTML=S.market.map(b=>{const q=BEANS[b];return`<button data-b="${b}" aria-pressed="false" style="--k:${q.k}"><div><h3><i class="dot"></i>${q.n}</h3><small>${q.c}</small></div>${dots(q.q)}<p>${q.d}</p><p class="tr"><b>${TRAIT[q.t].n}.</b> ${TRAIT[q.t].d}</p><p class="cp">Up to ${CAP[q.q]}% of a blend</p></button>`}).join('');marketBtn();show('market',true)}
-  else if(S.cards){$('dealT').textContent=`${m} boat`;$('cards').innerHTML=S.cards.map(k=>`<button data-k="${k}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${CI[k]}"/></svg><h3>${CARDS[k].n}</h3><p>${CARDS[k].d}</p></button>`).join('');show('deal',true)}}
-function marketBtn(){const b=$('takeB');b.disabled=took.length!=2;b.textContent=took.length==2?`Take ${BEANS[took[0]].n} and ${BEANS[took[1]].n}`:took.length?'Pick one more':'Pick two';for(const q of $('mark').children){const on=took.includes(+q.dataset.b);q.classList.toggle('on',on);q.classList.toggle('off',took.length==2&&!on);q.setAttribute('aria-pressed',on)}}
-$('mark').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.b;if(took.includes(i))took=took.filter(q=>q!=i);else{if(took.length>1)took.shift();took.push(i)}note(PENTA[i%8],.04,.2);marketBtn()};
+  if(S.market){took=[];$('markI').innerHTML=info(S.market[0]);$('markT').textContent=`Beans for ${m}`;$('mark').innerHTML=S.market.map(b=>{const q=BEANS[b];return`<button data-b="${b}" aria-pressed="false">${bag(b)}<h3 class="${q.n.length>10?'s':''}">${q.n}</h3>${dots(q.q)}<small>${trait(q.t)}${TRAIT[q.t].n}</small></button>`}).join('');marketBtn();show('market',true)}
+  else if(S.cards){$('dealT').textContent=`${m} boat`;$('cards').innerHTML=S.cards.map(k=>`<button data-k="${k}">${cardArt(k)}<h3>${CARDS[k].n}</h3><p>${CARDS[k].d}</p></button>`).join('');show('deal',true)}}
+function marketBtn(){const b=$('takeB');b.disabled=took.length!=2;b.textContent=took.length==2?'Take these two':took.length?'Pick one more':'Pick two';for(const q of $('mark').children){const on=took.includes(+q.dataset.b);q.classList.toggle('on',on);q.classList.toggle('off',took.length==2&&!on);q.setAttribute('aria-pressed',on)}}
+$('mark').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.b;if(took.includes(i))took=took.filter(q=>q!=i);else{if(took.length>1)took.shift();took.push(i)}$('markI').innerHTML=info(i);note(PENTA[i%8],.04,.2);marketBtn()};
 const placeSay=()=>{if(S.place)pend='A bike hub for you. Tap a café to give it bikes.'};
 const after=()=>{dirtyUI=1;note(660,.06,.5);if(pend){say(pend);pend=''}save()};
 $('takeB').onclick=()=>{if(took.length!=2||!S.market)return;buy(took);show('market',false);placeSay();after()};
@@ -286,36 +291,38 @@ const CIDS=Object.keys(CITIES);
 function enter(o){useCity(o?o.city||'lon':pickC);if(o)restore(o);else newGame();bikeG.clear();rpath.length=0;fx.length=0;hint.g=hint.p=null;draft=null;bench=-1;$('bench').className='';for(const i of['start','over','menu','deal','market'])show(i,false);document.body.className='';playing=true;dirtyUI=1;pend='';closeSheet();auto=true;if(o&&o._z){cam={...o._z};auto=false}else frameCity();setSpeed(1);store.set('city',CT.id);if(S.cards||S.market)boatIn();if(!S.first)say('Someone nearby wants to open a café.')}
 const saved=id=>{try{const o=JSON.parse(store.get(key('save',id)));return o&&o.v==2&&!o.over?o:null}catch{return null}};
 $('goNew').onclick=()=>{wake();enter()};$('goOn').onclick=()=>{wake();enter(saved(pickC))};$('again').onclick=()=>{pickC=CT.id;enter()};
-/* pantalla de inicio: una ciudad a la vez, con su mapa detrás */
-function pick_(id){pickC=id;useCity(id);const c=CT,ok=openC(id),b=bestOf(id),i=CIDS.indexOf(id);cam.x=c.see[0]*C;const pt=innerHeight>innerWidth;cam.z=Math.max(minZ,pt?.33:.3);cam.y=c.see[1]*C+(pt?innerHeight*.17/cam.z:0);if(!pt)cam.x+=innerWidth*.2/cam.z;goal=null;fix();
-  $('cN').textContent=c.n;$('cL').innerHTML=`Difficulty ${[1,2,3,4,5].map(q=>`<i class="${q<=c.lv?'f':''}"></i>`).join('')}<span id="best">${b?`Best: ${b.toLocaleString('en-GB')} cups`:''}</span>`;$('cT').textContent=c.txt;
-  const go=ok&&!!saved(id);$('goNew').style.display=ok?'':'none';$('goNew').textContent=go?'New game':'Play';$('goNew').classList.toggle('p',!go);$('goOn').style.display=go?'':'none';
-  if(ok)$('lock').textContent='';else{const h=bestOf(c.need[0]);$('lock').innerHTML=`Serve ${c.need[1]} cups in ${CITIES[c.need[0]].n} to open it<i style="--p:${Math.min(100,h/c.need[1]*100)}%"></i>`}
-  $('pv').disabled=!i;$('nx').disabled=i==CIDS.length-1}
-const turn=d=>{const i=CIDS.indexOf(pickC)+d;if(CIDS[i]){pick_(CIDS[i]);note(PENTA[i*2%8],.04,.25)}};
-$('pv').onclick=()=>{wake();turn(-1)};$('nx').onclick=()=>{wake();turn(1)};
-let sx=null;$('start').addEventListener('pointerdown',e=>sx=e.clientX);$('start').addEventListener('pointerup',e=>{const d=e.clientX-sx;if(sx!=null&&Math.abs(d)>50)turn(d<0?1:-1);sx=null});
-function cities(){save();playing=false;speed=0;auto=true;closeSheet();$('note').className='';for(const i of['over','menu'])show(i,false);document.body.className='idle';pick_(CT.id);show('start',true)}
+/* pantalla de inicio: un póster por ciudad; el que queda al centro es el elegido */
+const beansN=n=>`<span class="lv" role="img" aria-label="Difficulty ${n} of 5">${[1,2,3,4,5].map(q=>`<i class="${q<=n?'f':''}"></i>`).join('')}</span>`;
+function drawCars(){$('car').innerHTML=CIDS.map(id=>{const c=CITIES[id],ok=openC(id),b=bestOf(id);return`<button class="city${ok?'':' lk'}" data-c="${id}"><div class="pst">${poster(id)}${ok?'':'<svg class="pad" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.500"/><path d="M8 11V7.500a4 4 0 0 1 8 0V11"/></svg>'}</div><div class="cap"><h2>${c.n}</h2><p>${beansN(c.lv)}<span>${b?`Best ${b.toLocaleString('en-GB')} cups`:ok?'New':'Locked'}</span></p></div></button>`}).join('');$('pg').innerHTML=CIDS.map(()=>'<i></i>').join('')}
+function foot(id){pickC=id;const c=CITIES[id],ok=openC(id),go=ok&&!!saved(id);for(const e of $('car').children)e.classList.toggle('on',e.dataset.c==id);[...$('pg').children].forEach((e,i)=>e.classList.toggle('on',CIDS[i]==id));
+  $('cT').textContent=c.txt;$('goNew').style.display=ok?'':'none';$('goNew').textContent=go?'New game':'Play';$('goNew').classList.toggle('p',!go);$('goOn').style.display=go?'':'none';
+  if(ok)$('lock').textContent='';else{const h=Math.min(bestOf(c.need[0]),c.need[1]);$('lock').innerHTML=`<span>Best run in ${CITIES[c.need[0]].n}<b>${h} of ${c.need[1]} cups</b></span><i style="--p:${h/c.need[1]*100}%"></i>`}}
+const slideTo=(id,soft)=>{const e=$('car').children[CIDS.indexOf(id)];$('car').scrollTo({left:e.offsetLeft-($('car').clientWidth-e.offsetWidth)/2,behavior:soft&&!calm?'smooth':'instant'})};
+function pick_(id){drawCars();foot(id);slideTo(id)}
+$('car').addEventListener('scroll',()=>{const m=$('car').scrollLeft+$('car').clientWidth/2;let b=null,d=1e9;for(const e of $('car').children){const v=Math.abs(e.offsetLeft+e.offsetWidth/2-m);if(v<d){d=v;b=e}}if(b&&b.dataset.c!=pickC){foot(b.dataset.c);note(PENTA[CIDS.indexOf(pickC)*2%8],.035,.2)}},{passive:true});
+$('car').onclick=e=>{const b=e.target.closest('.city');if(!b)return;wake();if(b.dataset.c!=pickC)slideTo(b.dataset.c,1);else if(openC(pickC))enter(saved(pickC))};
+function cities(){save();playing=false;speed=0;auto=true;closeSheet();$('note').className='';for(const i of['over','menu'])show(i,false);document.body.className='idle';show('start',true);pick_(CT.id)}
 $('mCit').onclick=$('oCit').onclick=cities;
 let was=1,sure=false;const menuT=()=>{$('mSnd').setAttribute('aria-checked',!mute);$('mNew').textContent=sure?'Tap again to lose this game':'Start over';$('mT').textContent=playing?'Paused':'Settings';$('mGo').textContent=playing?'Resume':'Done';for(const l of document.querySelectorAll('.ing'))l.style.display=playing?'':'none'};
 const openMenu=()=>{was=speed||1;sure=false;if(playing)setSpeed(0);menuT();show('menu',true)};$('menuB').onclick=$('gear').onclick=openMenu;$('mGo').onclick=()=>{show('menu',false);if(playing)setSpeed(was)};
 $('mSnd').onclick=()=>{mute=!mute;store.set('mute',mute?1:0);wake();menuT();note(660,.05,.3)};$('mNew').onclick=()=>{if(sure)enter();else{sure=true;menuT()}};
+const guide=b=>{$('bkI').innerHTML=info(b);for(const e of $('bkG').children)e.classList.toggle('on',+e.dataset.b==b)};$('mBk').onclick=()=>{$('bkG').innerHTML=BEANS.map((q,b)=>[q.q,b]).sort((a,b)=>a[0]-b[0]).map(([,b])=>`<button data-b="${b}" aria-label="${BEANS[b].n}">${bag(b)}</button>`).join('');guide(0);sub_('bk')};$('bkG').onclick=e=>{const b=e.target.closest('button');if(b){guide(+b.dataset.b);note(PENTA[b.dataset.b%8],.035,.2)}};
 const sub_=id=>{show('menu',false);show(id,true)};$('mHow').onclick=()=>sub_('how');
 $('mRec').onclick=()=>{$('recL').innerHTML=CIDS.map(i=>`<li><div>${CITIES[i].n}<span>${bestOf(i)?bestOf(i).toLocaleString('en-GB')+' cups':openC(i)?'Not played yet':'Locked'}</span></div></li>`).join('');sub_('rec')};
-for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>{show('how',false);show('rec',false);menuT();show('menu',true)};
+for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>{show('how',false);show('rec',false);show('bk',false);menuT();show('menu',true)};
 /* tocar fuera del panel lo cierra, igual que en una app */
-$('menu').addEventListener('click',e=>{if(e.target==$('menu'))$('mGo').click()});for(const i of['how','rec'])$(i).addEventListener('click',e=>{if(e.target==$(i))$(i).querySelector('[data-back]').click()});
+$('menu').addEventListener('click',e=>{if(e.target==$('menu'))$('mGo').click()});for(const i of['how','rec','bk'])$(i).addEventListener('click',e=>{if(e.target==$(i))$(i).querySelector('[data-back]').click()});
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
 /* ---------- BUCLE ---------- */
 let last=0,hudT=0,saveT=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;T+=dt;
-  if(bench>=0)return; // la tostaduría tapa el mapa: no hay nada que mover ni pintar
+  if(bench>=0||!playing)return; // la tostaduría tapa el mapa: no hay nada que mover ni pintar
   if(playing&&speed&&!S.over){let left=dt*speed;while(left>1e-6){const q=Math.min(.05,left);step(q);left-=q}}
   if(goal&&!draft&&!press){const f=calm?1:1-Math.exp(-dt*(goal.slow?1.8:5));cam.x+=(goal.x-cam.x)*f;cam.y+=(goal.y-cam.y)*f;cam.z+=(goal.z-cam.z)*f;if(Math.hypot(goal.x-cam.x,goal.y-cam.y)<1&&Math.abs(goal.z-cam.z)<.002)goal=null;fix()}
   if(draft&&press){const m=40,x=press.lx,y=press.ly,w=innerWidth,h=innerHeight,a=x<m?x-m:x>w-m?x-w+m:0,b=y<m?y-m:y>h-m?y-h+m:0;if(a||b){auto=false;goal=null;cam.x+=a*dt*9/cam.z;cam.y+=b*dt*9/cam.z;fix();drag(...toW(x,y))}}
   draw(dt);if(playing&&now-hudT>120){hudT=now;hud()}if(playing&&now-saveT>12000){saveT=now;save()}}
-function boot(){resize();addEventListener('resize',()=>{resize();if(playing&&auto)frameCity();dirtyUI=1});bakeBase();const lc=store.get('city');pick_(CIDS.includes(lc)&&openC(lc)?lc:'lon');show('start',true);requestAnimationFrame(frame)}
+function boot(){resize();addEventListener('resize',()=>{resize();if(playing&&auto)frameCity();if(!playing)slideTo(pickC);if(bench>=0)benchLive();dirtyUI=1});bakeBase();show('start',true);const lc=store.get('city');pick_(CIDS.includes(lc)&&openC(lc)?lc:'lon');requestAnimationFrame(frame)}
 boot();
 /* guarda el juego completo en el aparato para abrirlo sin internet */
 if('serviceWorker'in navigator&&(location.protocol=='https:'||location.hostname=='localhost')){/* si llegó una versión nueva y aún no se juega, entra de una vez */const had=navigator.serviceWorker.controller;let re=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!playing&&!re){re=true;location.reload()}});navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('off').textContent='Saved on this device. Works offline.'}).catch(()=>{})}

@@ -9,7 +9,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
    water: primero el río por donde pasa el barco. s = curva suave, p = canal recto de esquinas redondas, w = medio ancho.
    vmax: furgonetas por ruta. gad: aparato propio. need: [ciudad, tazas] para abrirla. first: celda del primer café. */
 const CITIES={
-lon:{id:'lon',n:'London',lv:1,txt:'Keep the cafés open. Lose three and the Titan chain takes the city.',vmax:99,gad:'',need:null,first:[22,12],see:[21,13.5],hard:1,start:2,
+lon:{id:'lon',n:'London',lv:1,txt:'Keep the cafés open. Lose three and the Titan chain takes the city.',vmax:99,gad:'',need:null,first:[22,12],see:[21,13],poster:{bg:'#dbe5e6',street:'#e8efee',park:'#a9c6a0',water:'#4c86a6',ink:['#cf4a38','#2e2823'],lines:[[[21,10],[17,10,1],[17,13],[19,13],[19,17,1],[23,17,1]],[[21,10],[24,10,1],[24,7,1]]]},hard:1,start:2,
  col:{WATER:'#8eb4c6',LITE:'#98bccd',GREEN:'#c5d5b2'},
  water:[{w:58,s:[[-6,21],[-2,21.8],[2,22.5],[6,22],[10,22.1],[13.4,20.6],[15.4,17.6],[17,15.4],[20.5,14.5],[25,15],[28.6,15.3],[30.4,17.4],[30.9,21],[32.4,23.4],[34.8,22.6],[35.4,19],[36.5,15.8],[39.4,14.7],[43,15.6],[46,16.2],[50,17]]}],
  parks:[{r:[[5,10,6,3],[7,9,4,1]],pond:[840,1170,130,26]},{r:[[13,2,4,4]],pond:[1480,470,70,30]},{r:[[11,15,3,1]],pond:[1250,1553,80,14]},{r:[[33,6,4,2]],pond:[3560,705,60,24]},{r:[[36,23,4,3]]},{r:[[6,24,3,2]],pond:[760,2520,50,24]},{r:[[22,22,3,2]]},{r:[[25,3,2,1]]},{r:[[3,3,2,2]]},{r:[[17,25,2,2]]}],
@@ -21,7 +21,7 @@ lon:{id:'lon',n:'London',lv:1,txt:'Keep the cafés open. Lose three and the Tita
  areas:[['Soho',19,11,0],['Camden',16,1,1],['Notting Hill',4,9,2],['Paddington',7,6,3],['Mayfair',12,11,4],['Westminster',12,18,3],['Chelsea',6,19,1],['Battersea',8,26,2],['Brixton',17,27,4],['Southwark',22,18,1],['The City',26,12,3],['Shoreditch',28,7,2],['Hackney',32,3,4],['Stratford',39,4,0],['Canary Wharf',33,19,3],['Greenwich',37,26,1],['Deptford',29,24,2],['Islington',22,4,0],['Bermondsey',27,19,0],['Poplar',36,11,1],['Bloomsbury',18,7,4]],
  extra(){cell[ci(17,16)]='lm'},
  bridges(){bridge(1,4,22,'Putney Bridge');bridge(1,8,21,'Chelsea Bridge');bridge(1,11,21,'Vauxhall Bridge');bridge(0,18,14,'Westminster Bridge');bridge(1,19,14,'Waterloo Bridge');bridge(1,22,14,'Blackfriars Bridge');bridge(1,25,14,'London Bridge');bridge(1,28,15,'Tower Bridge');bridge(0,20,30,'Rotherhithe Bridge');bridge(0,21,34,'Blackwall Bridge');bridge(1,40,14,'Woolwich Bridge');}},
-ams:{id:'ams',n:'Amsterdam',lv:2,txt:'Narrow streets: two vans per route at most. Bike hubs supply the cafés around them.',vmax:2,gad:'hub',need:['lon',500],first:[20,9],see:[23,11.5],hard:1,start:3,rows:1,
+ams:{id:'ams',n:'Amsterdam',lv:2,txt:'Narrow streets: two vans per route at most. Bike hubs supply the cafés around them.',vmax:2,gad:'hub',need:['lon',500],first:[20,9],see:[23.5,12],poster:{bg:'#f4e2cb',street:'#f9ebd9',park:'#a9c48e',water:'#3f8f8a',ink:['#dd7a3b','#2e2823'],lines:[[[23,8],[20,8,1],[20,13,1],[22,13],[22,16,1]],[[23,8],[26,8],[26,13,1],[27,13],[27,16,1]]]},hard:1,start:3,rows:1,
  col:{WATER:'#86aeab',LITE:'#93b8b4',GREEN:'#bfd3a6'},
  water:[{w:74,s:[[-10,2.3],[-6,2.3],[0,2],[6,2.3],[12,2.1],[18,1.8],[24,2],[30,2.3],[36,2],[42,1.7],[48,2],[52,2]]},
   {w:26,p:[[17.5,2],[17.5,9.5],[19.5,11.5],[26.5,11.5],[28.5,9.5],[28.5,2]]},
