@@ -87,8 +87,17 @@ function spawn(){if(S.shops.filter(s=>!s.lost).length>=MAXSHOPS)return;
     let l=1e9;for(const k of hs){const w=path(k.d,d);if(w)l=Math.min(l,w.len)}if(l>(R+2.5)*140)continue;
     const v=-Math.abs(m-2.9)+Math.random()*3;if(v>bv){bv=v;best=[x,y]}}
   if(!best)return;const z=Math.random(),k=n<3?1:S.month>=3&&z<.12+Math.min(.16,S.month*.012)?2:z>.7?0:1;placeShop(...best,k,tasteFor(...best))}
-function loseShop(i){const s=S.shops[i];s.lost=true;s.a=1;S.lost++;for(let r=0;r<S.routes.length;r++)if(S.routes[r].on&&S.routes[r].stops.includes(i))setStops(r,S.routes[r].stops.filter(k=>k!=i));
+function loseShop(i){const s=S.shops[i];s.lost=true;s.a=1;s.tb=0;s.near=[];S.lost++;for(let r=0;r<S.routes.length;r++)if(S.routes[r].on&&S.routes[r].stops.includes(i))setStops(r,S.routes[r].stops.filter(k=>k!=i));
   emit('lost',i);if(S.lost>=3){S.over=true;emit('over')}}
+
+/* --- ganarle un café a Titan: cada uno de sus tres vecinos más cercanos que siga bien surtido
+   trae de vuelta a parte de la clientela. Con los tres surtidos va al triple que con uno; si todos están vacíos, retrocede. */
+const BACK=.2;let backTime=()=>MONTH*.55*(1+.5*(S.won||0));
+const stocked=j=>S.shops[j].num>=shopCap(S.shops[j])*BACK;
+/* los vecinos se quedan fijos; solo se reemplaza al que se pierde */
+function nearOf(i){const s=S.shops[i],l=(s.near||[]).filter(alive);if(l.length<3){const o=S.shops.map((q,j)=>j).filter(j=>alive(j)&&S.shops[j].open&&!l.includes(j)).sort((a,b)=>Math.hypot(S.shops[a].x-s.x,S.shops[a].y-s.y)-Math.hypot(S.shops[b].x-s.x,S.shops[b].y-s.y));while(l.length<3&&o.length)l.push(o.shift())}return s.near=l}
+function winBack(i){const s=S.shops[i];s.lost=false;s.near=[];s.tb=0;s.a=0;s.open=true;s.f=s.m=1;s.rf=s.bf=1;s.num=shopCap(s);S.lost--;S.won=(S.won||0)+1;emit('back',i)}
+function backStep(i,dt){const s=S.shops[i],l=nearOf(i);s.tb=clamp((s.tb||0)+dt*(l.filter(stocked).length/3||-.3)/backTime(),0,1);if(s.tb>=1)winBack(i)}
 
 /* --- rutas --- */
 function buildGeo(r){const R=S.routes[r];if(!R.on){geo[r]=null;return}
@@ -178,7 +187,7 @@ const CARDS={
  home:{n:'New roastery',d:'Opens across town with its own brew and a new route.',w:3,ok:()=>S.homes.length<5&&S.month>=3,go(){let bv=-1,bh;for(const h of HOMES){if(S.homes.some(k=>k.x==h[0]&&k.y==h[1]))continue;let v=0;for(const s of S.shops)if(!s.lost){const d=Math.hypot(s.cx-h[0],s.cy-h[1]);if(d<Math.min(...S.homes.map(k=>Math.hypot(s.cx-k.x,s.cy-k.y))))v++}if(v>bv){bv=v;bh=h}}
    S.homes.push(mkHome(bh));S.routeMax=Math.min(7,S.routeMax+1);S.vanMax++;emit('home',S.homes.length-1)}},
  hub:{n:'Bike hub',d:'Pick a café. Its bikes supply its neighbours, and its route can run one more van.',w:4,ok:()=>CT.gad=='hub'&&S.shops.filter(s=>s.hub&&!s.lost).length<6&&S.shops.some(s=>s.open&&!s.lost&&!s.hub),go(){S.place='hub'}},
- back:{n:'Win one back',d:'Titan gives up one of your cafés.',w:2.6,ok:()=>S.lost>0,go(){const s=S.shops.filter(s=>s.lost).pop();s.lost=false;s.a=0;s.open=true;s.num=5;S.lost--;emit('shop',S.shops.indexOf(s))}}};
+ back:{n:'Win one back',d:'Titan gives up one of your cafés.',w:2.6,ok:()=>S.lost>0,go(){winBack(S.shops.map((s,i)=>i).filter(i=>S.shops[i].lost).sort((a,b)=>(S.shops[b].tb||0)-(S.shops[a].tb||0))[0])}}};
 /* si a alguna tostaduría ya no le alcanza, el barco siempre ofrece otro tambor */
 const shortage=()=>S.homes.some((h,i)=>h.drums<4&&S.routes.reduce((a,r)=>a+(r.on&&r.home==i?r.stops.reduce((t,k)=>t+pull(k)*demand(S.shops[k])/S.shops[k].r/dayMul(),0):0),0)>brewOf(h).rate*.72);
 function deal(){const o=Object.keys(CARDS).filter(k=>CARDS[k].ok()),r=[];
@@ -195,7 +204,7 @@ function newMonth(){S.month++;if(CT.gad=='hub'&&S.month%4==1)S.gift=1;if(S.vanMa
 /* --- reloj --- */
 function step(dt){if(S.over||S.cards||S.market||S.place)return;S.t+=dt;S.mt+=dt;
   for(const h of S.homes)h.stock=Math.min(stockCap(h),h.stock+homeRate(h)*dt);
-  for(let i=0;i<S.shops.length;i++){const s=S.shops[i];if(s.lost)continue;
+  for(let i=0;i<S.shops.length;i++){const s=S.shops[i];if(s.lost){backStep(i,dt);continue}
     if(!s.open){if(S.first){s.a+=dt/patience(s);if(s.a>=1){loseShop(i);if(S.over)return}}continue}
     const pt=patience(s),d=demand(s)*dt;if(s.num>0){s.num-=d;s.q=(s.q||0)+d;if(s.q>=1){s.q--;S.cups++;emit('cup',i)}
       if((s.z||0)<2&&(s.g=(s.g||0)+dt)>=GROW[s.z||0]){s.z=(s.z||0)+1;emit('grow',i)}}

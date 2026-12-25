@@ -64,13 +64,22 @@ const wake=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)()
 const PENTA=[261.6,293.7,329.6,392,440,523.3,587.3,659.3];
 
 /* ---------- AVISOS DE LA SIMULACIÓN ---------- */
-const fx=[],rpath=[];let noteT=0,dirtyUI=1;
-function say(m,bad){const n=$('note');n.textContent=m;n.className='on'+(bad?' bad':'');noteT=T+4.2}
+const GREEN='#3f8a63',fx=[],rpath=[];let noteT=0,dirtyUI=1;
+function say(m,bad,at=-1){const n=$('note');n.textContent=m;n.className='on'+(bad?' bad':'')+(at>=0?' go':'');n.at=at;noteT=T+(at>=0?6.5:4.2)}
+/* el aviso de Titan y los puntos rojos llevan al café perdido */
+const visit=i=>{if(!playing||S.over||S.place||!S.shops[i]||!S.shops[i].lost)return;$('note').className='';openSheet('shop',i)};
+$('note').onclick=()=>{if($('note').className.includes('go'))visit($('note').at)};
+$('lives').onclick=()=>{const l=S.shops.map((s,i)=>i).filter(i=>S.shops[i].lost),q=sheet&&sheet.k=='shop'?l.indexOf(sheet.i):-1;if(l.length)visit(l[(q+1)%l.length])};
+/* encuadra el café de Titan y a sus vecinos en el espacio que deja libre el panel */
+function frameTitan(i){const o=S.shops[i],l=[o,...nearOf(i).map(j=>S.shops[j])],r=$('sheet').getBoundingClientRect(),side=innerHeight<500,X0=36,X1=(side?r.left:innerWidth)-36,Y0=safeT+22,Y1=(side?innerHeight:r.top)-36;
+  if(l.every(s=>{const[x,y]=toS(s.x,s.y);return x>X0&&x<X1&&y>Y0&&y<Y1}))return;const xs=l.map(s=>s.x),ys=l.map(s=>s.y),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);
+  const z=clamp(Math.min(cam.z,(X1-X0)/(b-a+1),(Y1-Y0)/(d-c+1)),minZ,2),w=innerWidth/2/z,h=innerHeight/2/z;auto=false;goal={x:clamp((a+b)/2-((X0+X1)/2-innerWidth/2)/z,w,W-w),y:clamp((c+d)/2-((Y0+Y1)/2-innerHeight/2)/z,h,H-h),z}}
 window.onSim=(k,a)=>{
   if(a&&a.r==-1)a.c='#3f8a63';
   if(k=='drop'){const s=S.shops[a.i];if(a.first){fx.push({x:s.x,y:s.y,t:T,c:a.c||RCOL[a.r],big:1});[0,1,2].forEach(i=>setTimeout(()=>note(PENTA[(a.i+i*2)%8],.05,.5),i*80))}else{fx.push({x:s.x,y:s.y,t:T,c:a.c||RCOL[a.r]});note(PENTA[(a.i*3+a.got)%8],.035)}}
   else if(k=='shop'&&playing){note(523,.045,.6);const s=S.shops[a];fx.push({x:s.x,y:s.y,t:T,c:RED,big:1});if(auto)frameCity();if(s.k==2&&S.shops.filter(q=>q.k==2).length==1)say('A tasting room. It wants better beans.');else if(s.k==1&&s.w!=1&&S.shops.filter(q=>q.k==1&&q.w==s.w).length==1)say(`This café likes ${TASTE[s.w].n} roast.`)}
-  else if(k=='lost'){say(`Titan took ${S.shops[a].n}. ${S.lost} of 3.`,1);note(130,.12,1,'sawtooth');dirtyUI=1;if(sheet&&sheet.k=='shop'&&sheet.i==a)closeSheet()}
+  else if(k=='lost'){say(S.lost<3?`Titan took ${S.shops[a].n}. Tap to win it back.`:`Titan took ${S.shops[a].n}.`,1,S.lost<3?a:-1);note(130,.12,1,'sawtooth');dirtyUI=1;if(sheet&&sheet.k=='shop'&&sheet.i==a)closeSheet()}
+  else if(k=='back'){const s=S.shops[a],m=onRoute(a)?`${s.n} is yours again.`:`${s.n} is yours again. Draw a route to it.`;fx.push({x:s.x,y:s.y,t:T,c:GREEN,big:1});[0,2,4,7].forEach((q,i)=>setTimeout(()=>note(PENTA[q],.05,.5),i*90));dirtyUI=1;if(S.cards)pend=m;else{say(m);save()}if(sheet&&sheet.k=='shop'&&sheet.i==a)openSheet('shop',a)}
   else if(k=='grow'){const s=S.shops[a];fx.push({x:s.x,y:s.y,t:T,c:'#3f8a63',big:1});note(784,.045,.6);if(!S.grew){S.grew=1;say(`${s.n} is growing. It will sell more cups.`)}}
   else if(k=='geo'){rpath[a]=null;dirtyUI=1;if(sheet&&sheet.k=='route'&&!S.routes[sheet.i].on)closeSheet()}
   else if(k=='hub'){const s=S.shops[a];fx.push({x:s.x,y:s.y,t:T,c:'#3f8a63',big:1});[0,2,4].forEach((q,i)=>setTimeout(()=>note(PENTA[q],.05,.4),i*90));say(`${s.n} now has bikes. Keep it well stocked.`);save()}
@@ -119,6 +128,8 @@ function draw(dt){
     S.shops.forEach((h,i)=>{if(h.lost||!(h.hub||S.place&&h.open))return;if(S.place&&!h.hub){ring(h.x,h.y,(30+4*Math.sin(T*5))*k,1,'#3f8a63',3*k);return}
       g.strokeStyle=f==i?'#3f8a63':'rgba(63,138,99,.55)';g.lineWidth=(f==i?3.5:2.2)*k;g.lineCap='round';g.setLineDash([1,8*k]);g.beginPath();for(const j of reach(i)){const o=S.shops[j];g.moveTo(h.x,h.y);g.lineTo(o.x,o.y)}g.stroke();g.setLineDash([])});
     for(const b of S.bikes){const G=bikeGeo(b);if(!G)continue;const p=posAt(G,b.s);if(!vis(p[0],p[1],30))continue;g.save();g.translate(p[0],p[1]);g.rotate(p[2]);put(bikeSpr(),0,0,.9*k);g.restore()}}
+  /* el café de Titan que se está viendo: una línea a cada vecino, verde si ayuda */
+  if(sheet&&sheet.k=='shop'&&S.shops[sheet.i].lost){const o=S.shops[sheet.i];g.lineCap='round';g.lineWidth=4*k;g.setLineDash([1,9*k]);for(const j of nearOf(sheet.i)){const s=S.shops[j],c=stocked(j)?GREEN:RED;g.strokeStyle=c;g.beginPath();g.moveTo(s.x,s.y);g.lineTo(o.x,o.y);g.stroke()}g.setLineDash([]);for(const j of nearOf(sheet.i)){const s=S.shops[j];ring(s.x,s.y,31*k,1,stocked(j)?GREEN:RED,3*k)}}
   /* tostadurías: el tambor gira con el color del tueste y el aro muestra las tazas listas */
   S.homes.forEach((h,hi)=>{const x=h.x*C+50,y=h.y*C+50;if(!vis(x,y,120))return;if(nt){g.globalCompositeOperation='lighter';g.globalAlpha=nt*.7;put(glow(),x,y,1.8*k);g.globalCompositeOperation='source-over';g.globalAlpha=1}
     g.save();g.translate(x,y);g.scale(k,k);put(homeSprite(),0,0);g.lineCap='butt';ring(0,14,17.500,clamp(h.stock/stockCap(h),0,1),'#3f8a63',4);disc(g,0,14,13.500,ROAST[h.roast]);
@@ -132,7 +143,7 @@ function draw(dt){
   for(let i=0;i<S.shops.length;i++){const o=S.shops[i];if(!o.lost&&(!o.open||o.a>.2)&&(!vis(o.x,o.y,0)||(o.y-y0)*cam.z<safeT-34))alerts.push([o,i]);if(!vis(o.x,o.y,60))continue;const age=S.t-o.t,pop=age<.4&&!calm?.4+.6*Math.sin(Math.min(1,age/.4)*1.9)/.946:1;
     if(nt&&o.open&&!o.lost&&o.num>0){g.globalCompositeOperation='lighter';g.globalAlpha=nt*.6;put(glow(),o.x,o.y,1.1*k);g.globalCompositeOperation='source-over';g.globalAlpha=1}
     g.save();g.translate(o.x,o.y);const on=target==i||sheet&&sheet.k=='shop'&&sheet.i==i;g.scale(pop*k*(on?1.18:1),pop*k*(on?1.18:1));
-    if(o.lost)put(lostSprite(),0,0);else{const c=ROAST[TASTE[o.w].r];if(o.open&&o.z)put(seats(o.z),0,0);put(o.open?shopSprite(o.k):waitSprite(o.k),0,0);
+    if(o.lost){put(lostSprite(),0,0);if(o.tb>.01){g.lineCap='round';ring(0,0,25,1,'rgba(255,255,255,.8)',4);ring(0,0,25,o.tb,GREEN,4)}}else{const c=ROAST[TASTE[o.w].r];if(o.open&&o.z)put(seats(o.z),0,0);put(o.open?shopSprite(o.k):waitSprite(o.k),0,0);
       if(o.open){const f=clamp(o.num/shopCap(o),0,1);if(f>.02){sym(g,o.k,13.2*Math.sqrt(f));g.fillStyle=o.k?c:INK;g.fill()}}
       if(o.hub){rr(g,8,8,25,17,8.5,'#3f8a63');put(bikeSpr(),20.500,16.500,.72)}
       if(o.a>.02){g.lineCap='round';ring(0,0,24+pt*o.a*1.5,Math.min(1,o.a),RED,3.6)}
@@ -209,16 +220,22 @@ addEventListener('keydown',e=>{if(!playing||e.metaKey||e.ctrlKey||document.query
 let sheet=null;
 function closeSheet(){sheet=null;sel=-1;$('sheet').className='';$('sheet').innerHTML='';dirtyUI=1}
 const X_='<button class="x" data-a="close" aria-label="Close">×</button>';
+const TITAN='<svg class="ti" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#8a849c"/><path d="M8 9.800h16M16 9.800V25" stroke="#fff" stroke-width="3.600"/></svg>';
 function openSheet(k,i){sheet={k,i};let h='';if(k=='route'){sel=i;const R=S.routes[i],u=`<u style="background:${RCOL[i]}"></u>`;h=`<header><h2>${RNAME[i]} route</h2>${X_}</header><div class="lineup">${houseI(S.homes[R.home].roast)}${R.stops.map(j=>u+symI(S.shops[j].k,'#fff')).join('')}</div><p id="sub"></p><div class="row"><div class="step"><button data-a="vm" aria-label="Move a van away">−</button><b id="rv"></b><button data-a="vp" aria-label="Bring a van here">+</button></div><button class="btn" data-a="del">Remove</button></div>`}
-  else{sel=-1;const s=S.shops[i],t=TASTE[s.w],any=!s.k;h=`<header><div class="hh">${symI(s.k,s.lost?'none':s.k?ROAST[t.r]:INK)}<div><h2>${s.n}</h2><p>${s.lost?'Titan runs it now':KIND[s.k].n}</p></div></div>${X_}</header>`;
-    if(!s.lost){h+=`<div class="fx"><div>Likes<b>${beanI(any?'#8a5530':ROAST[t.r])}${any?'Any roast':t.n[0].toUpperCase()+t.n.slice(1)}</b></div><div>On the shelf<b><span class="meter"><i id="sb"></i></span></b></div></div><p id="sub"></p>`;const rs=S.routes.map((r,j)=>j).filter(j=>S.routes[j].on&&S.routes[j].stops.includes(i));h+='<div class="row">'+rs.map(r=>`<button class="btn" data-a="rm" data-r="${r}"><i class="dot" style="background:${RCOL[r]}"></i>Take off route</button>`).join('')+'</div>'}}
-  $('sheet').innerHTML=h;$('sheet').className='on';liveSheet()}
+  else{sel=-1;const s=S.shops[i],t=TASTE[s.w],any=!s.k;h=`<header><div class="hh">${s.lost?TITAN:symI(s.k,s.k?ROAST[t.r]:INK)}<div><h2>${s.n}</h2><p>${s.lost?'Titan runs it now':KIND[s.k].n}</p></div></div>${X_}</header>`;
+    if(!s.lost){h+=`<div class="fx"><div>Likes<b>${beanI(any?'#8a5530':ROAST[t.r])}${any?'Any roast':t.n[0].toUpperCase()+t.n.slice(1)}</b></div><div>On the shelf<b><span class="meter"><i id="sb"></i></span></b></div></div><p id="sub"></p>`;const rs=S.routes.map((r,j)=>j).filter(j=>S.routes[j].on&&S.routes[j].stops.includes(i));h+='<div class="row">'+rs.map(r=>`<button class="btn" data-a="rm" data-r="${r}"><i class="dot" style="background:${RCOL[r]}"></i>Take off route</button>`).join('')+'</div>'}
+    else h+='<div class="tk"><span class="meter"><i id="tb"></i></span><p id="sub"></p></div><div class="near" id="near"></div>'}
+  $('sheet').innerHTML=h;$('sheet').className='on';liveSheet();if(k=='shop'&&S.shops[i].lost)frameTitan(i)}
 function liveSheet(){if(!sheet)return;const el=$('sheet');
   if(sheet.k=='route'){if(!geo[sheet.i])return;const n=vansOn(sheet.i),R=S.routes[sheet.i],a=geo[sheet.i].len/vanSpeed(),p=brewOf(S.homes[R.home]).peak;set('rv',$('rv'),n+(n==1?' van':' vans'));set('sub',$('sub'),a<=p?'Fresh all the way to the last stop.':'The last stop gets stale coffee.');$('sub').className=a<=p?'':'bad';el.querySelector('[data-a=vm]').disabled=n<2||S.routes.filter(r=>r.on).length<2;return}
-  const s=S.shops[sheet.i];if(s.lost)return;const on=onRoute(sheet.i)||CT.gad=='hub'&&hubOf(sheet.i)>=0;let t='',bad=1;
-  if(!s.open){t=on?'Opens with its first delivery.':'Draw a route here to open it.';bad=0}else if(s.num<=0)t='Out of coffee.';else if((s.rf??1)<.7)t=`Gets ${RN_[s.br].toLowerCase()} roast instead, so it runs out sooner.`;else if((s.bf??1)<.8)t='The blend is too plain for a tasting room.';else if(s.f<.8)t='Coffee arrives stale.';
+  const s=S.shops[sheet.i];if(s.lost)return liveTitan(s);const on=onRoute(sheet.i)||CT.gad=='hub'&&hubOf(sheet.i)>=0;let t='',bad=1;
+  if(!s.open){t=on?'Opens with its first delivery.':'Draw a route here to open it.';bad=0}else if(!on)t='Draw a route here to keep it stocked.';else if(s.num<=0)t='Out of coffee.';else if((s.rf??1)<.7)t=`Gets ${RN_[s.br].toLowerCase()} roast instead, so it runs out sooner.`;else if((s.bf??1)<.8)t='The blend is too plain for a tasting room.';else if(s.f<.8)t='Coffee arrives stale.';
   else{bad=0;if(s.hub){const n=reach(sheet.i).length;t=n?`Its bikes reach ${n} café${n>1?'s':''}.`:'No cafés within reach of its bikes yet.'}}
   set('sub',$('sub'),t);$('sub').className=bad?'bad':'';$('sb').style.width=clamp(s.num/shopCap(s),0,1)*100+'%'}
+function liveTitan(s){const l=nearOf(sheet.i),n=l.filter(stocked).length,key=l.join();if(sheet.near!=key){sheet.near=key;$('near').innerHTML=l.map(j=>{const o=S.shops[j];return`<div>${symI(o.k,o.k?ROAST[TASTE[o.w].r]:INK)}<b>${o.n}</b><span class="meter"><i></i></span></div>`}).join('')}
+  l.forEach((j,q)=>{const o=S.shops[j],e=$('near').children[q],i=e.querySelector('.meter i');i.style.width=clamp(o.num/shopCap(o),0,1)*100+'%';e.className=stocked(j)?'ok':'bad'});
+  $('tb').style.width=clamp(s.tb||0,0,1)*100+'%';
+  set('sub',$('sub'),!l.length?'Open a café nearby to begin.':n==l.length?'Customers are coming back to you.':n?'Stock all of these to go faster.':'Titan is gaining. Stock these cafés.');$('sub').className=n?'':'bad'}
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!sheet)return;const d=b.dataset;
   if(d.a=='close')closeSheet();else if(d.a=='vp'){if(!moreVans(sheet.i))say(full(sheet.i)?`Narrow streets. ${vmaxOf(sheet.i)} vans at most here.`:'Every other route needs its van.');liveSheet()}else if(d.a=='vm'){lessVans(sheet.i);liveSheet()}else if(d.a=='del'){const r=sheet.i;closeSheet();delRoute(r)}
   else if(d.a=='rm'){const i=sheet.i;setStops(+d.r,S.routes[+d.r].stops.filter(q=>q!=i));openSheet('shop',i)}});
@@ -280,7 +297,7 @@ $('spd').onclick=e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset
 $('zh').onclick=()=>{auto=true;frameCity();dirtyUI=1};
 function hud(){set('cup',$('cups'),S.cups.toLocaleString('en-GB')+(S.cups==1?' cup':' cups'));const y=S.month/12|0;set('when',$('when'),MONTHS[S.month%12]+(y?`, year ${y+1}`:''));liveSheet();if(T>noteT&&$('note').className)$('note').className='';if(S.place&&!$('note').className)say('Tap a café to give it bikes.');
   $('zh').classList.toggle('on',!auto);document.body.classList.toggle('night',night()>.5);
-  if(!dirtyUI)return;dirtyUI=0;$('lives').innerHTML=S.lost?[0,1,2].map(i=>`<i class="${i<S.lost?'gone':''}"></i>`).join(''):'';$('lives').setAttribute('aria-label',`Cafés lost: ${S.lost} of 3`);safeT=$('top').getBoundingClientRect().bottom+26}
+  if(!dirtyUI)return;dirtyUI=0;$('lives').innerHTML=S.lost?[0,1,2].map(i=>`<i class="${i<S.lost?'gone':''}"></i>`).join(''):'';$('lives').setAttribute('aria-label',`Cafés lost: ${S.lost} of 3. Tap to win one back.`);safeT=$('top').getBoundingClientRect().bottom+26}
 
 /* ---------- PANTALLAS ---------- */
 const show=(i,v)=>$(i).classList.toggle('on',v);let took=[];

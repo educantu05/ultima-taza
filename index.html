@@ -24,7 +24,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600;line-height:1.1}
 #top p{font-size:14px;color:var(--soft);margin-top:3px;transition:color .6s}
 .night #top h1,.night #top p{color:#fff}
 #when::after{content:" · "}
-#lives{display:flex;gap:5px;margin-top:7px}#lives i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--red)}#lives i.gone{background:var(--red)}
+#lives{display:flex;gap:5px;margin:-3px 0 -10px -10px;padding:10px 24px 14px 10px;pointer-events:auto}#lives:empty{display:none}#lives i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--red)}#lives i.gone{background:var(--red)}
 #rt{display:flex;gap:8px}
 .pill{background:var(--paper);border-radius:24px;height:44px;display:flex;align-items:center;pointer-events:auto;box-shadow:0 1px 3px rgba(70,58,40,.18)}
 .pill svg{width:22px;height:22px;fill:currentColor;display:block}
@@ -32,7 +32,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600;line-height:1.1}
 #menuB,#zh{width:44px;justify-content:center}
 #zh{position:fixed;right:calc(12px + var(--sr));bottom:calc(16px + var(--sb));z-index:2;visibility:hidden;opacity:0;transition:opacity .2s}#zh.on{visibility:visible;opacity:1}
 #note{position:fixed;left:50%;top:calc(92px + var(--st));width:max-content;max-width:min(88vw,460px);transform:translate(-50%,-8px);opacity:0;transition:opacity .25s,transform .25s;background:var(--ink);color:var(--paper);border-radius:20px;padding:9px 17px;text-align:center;text-wrap:balance;pointer-events:none;z-index:3;font-size:15px}
-#note.on{opacity:1;transform:translate(-50%,0)}#note.bad{background:#b93d2c}
+#note.go.on{pointer-events:auto;cursor:pointer}#note.on{opacity:1;transform:translate(-50%,0)}#note.bad{background:#b93d2c}
 /* panel chico */
 #sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sb));width:min(400px,calc(100% - 24px));background:var(--paper);border-radius:20px;box-shadow:0 6px 28px rgba(60,48,30,.22);padding:16px 18px;display:none;z-index:4}
 #sheet.on{display:block;animation:up .16s ease-out}@keyframes up{from{transform:translate(-50%,12px);opacity:0}}
@@ -98,6 +98,7 @@ svg{display:block}.ti{width:18px;height:18px;fill:currentColor;flex:none}.bag{wi
 /* ficha de café y de ruta */
 .hh{display:flex;gap:13px;align-items:center}.hh .sy{width:34px;height:34px;stroke-width:1.300;flex:none}
 .fx{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.fx>div{background:var(--tint);border-radius:16px;padding:10px 14px;font-size:13px;color:var(--soft)}.fx b{display:flex;align-items:center;gap:8px;height:26px;color:var(--ink);font-size:16px;font-weight:600}.fx .bean{width:17px}.meter{flex:1;height:10px;border-radius:5px;background:#d8d0bf;overflow:hidden}.meter i{display:block;height:100%;border-radius:5px;background:var(--ink)}
+.ti{width:32px;height:32px;flex:none}.tk{margin-top:14px}.tk .meter,.near .meter{display:block}.tk .meter{height:12px;border-radius:6px}.tk .meter i{background:#3f8a63;border-radius:6px}.near{display:grid;gap:2px;margin-top:10px}.near>div{display:flex;align-items:center;gap:10px;min-height:36px}.near b{flex:1;font-size:16px;font-weight:600}.near .meter{flex:0 0 96px}.near .ok .meter i{background:#3f8a63}.near .bad .meter i{background:var(--red)}
 #sheet #sub{font-size:15px;color:var(--soft);margin-top:12px}#sheet #sub:empty{display:none}#sheet #sub.bad{color:#b93d2c}
 .lineup{display:flex;align-items:center;margin:14px 0 2px;overflow-x:auto;scrollbar-width:none}.lineup .house{width:38px;flex:none}.lineup u{height:6px;flex:1 0 14px;max-width:46px}.lineup .sy{width:20px;height:20px;flex:none;stroke:var(--ink);stroke-width:1.700}
 /* listas de ajustes y récords */
@@ -119,7 +120,7 @@ body.idle #top,body.idle #zh,body:has(.ov.on) :is(#top,#zh,#sheet,#note){visibil
 </style></head>
 <body class="idle">
 <canvas id="c" aria-label="Map of London"></canvas>
-<div id="top"><div><h1>LONDON</h1><p><span id="when">January</span><span id="cups">0 cups</span></p><div id="lives" role="img" aria-label="Cafés lost"></div></div>
+<div id="top"><div><h1>LONDON</h1><p><span id="when">January</span><span id="cups">0 cups</span></p><button id="lives" aria-label="Cafés lost"></button></div>
   <div id="rt"><div class="pill" id="spd"><button data-s="0" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7.500 6h3v12h-3zM13.500 6h3v12h-3z"/></svg></button><button data-s="1" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5.500l10.500 6.500L8 18.500z"/></svg></button><button data-s="2.5" aria-label="Fast"><svg viewBox="0 0 24 24"><path d="M4 6.500l8 5.500-8 5.500zM12.500 6.500l8 5.500-8 5.500z"/></svg></button></div>
   <button class="pill" id="menuB" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14v2H5zM5 11h14v2H5zM5 15h14v2H5z"/></svg></button></div></div>
 <div id="note" role="status"></div>
@@ -146,7 +147,8 @@ body.idle #top,body.idle #zh,body:has(.ov.on) :is(#top,#zh,#sheet,#note){visibil
 <li><svg viewBox="0 0 24 24"><path d="M4 19h8V6h8"/><circle cx="4" cy="19" r="1.500"/></svg>Drag from the roastery to a café. Pull a line to add a stop.</li>
 <li><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 .1 0zM12 8v5l3 2"/></svg>Coffee goes stale on long routes.</li>
 <li><svg viewBox="0 0 24 24"><path d="M3 20V10l6 4v-4l6 4V5h5v15z"/></svg>Tap a roastery to change its blend and roast.</li>
-<li><svg viewBox="0 0 24 24"><path d="M5 5l3.500 3.500L5 12 1.500 8.500zM15 6.500l5 2.900v5.700l-5 2.900-5-2.900V9.400z"/></svg>Kiosks take any roast. Tasting rooms want fine beans.</li><li id="hHub"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8H8"/></svg>In Amsterdam a bike hub shares its coffee with the cafés around it.</li></ul><button class="btn p wide" data-back>Done</button></div></div>
+<li><svg viewBox="0 0 24 24"><path d="M5 5l3.500 3.500L5 12 1.500 8.500zM15 6.500l5 2.900v5.700l-5 2.900-5-2.900V9.400z"/></svg>Kiosks take any roast. Tasting rooms want fine beans.</li>
+<li><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-1 6M4 4v5h5"/></svg>Lost a café to Titan? Keep the cafés around it stocked and it comes back.</li><li id="hHub"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8H8"/></svg>In Amsterdam a bike hub shares its coffee with the cafés around it.</li></ul><button class="btn p wide" data-back>Done</button></div></div>
 <div class="ov" id="bk"><div class="box"><h2>Beans</h2><div id="bkG"></div><div id="bkI"></div><button class="btn p wide" data-back style="margin-top:14px">Done</button></div></div>
 <div class="ov" id="rec"><div class="box"><h2>Records</h2><ul class="list" id="recL"></ul><button class="btn p wide" data-back>Done</button></div></div>
 <script src="city.js"></script><script src="sim.js"></script><script src="art.js"></script><script src="view.js"></script>
