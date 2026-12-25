@@ -28,6 +28,8 @@ const put=(c,x,y,k=1)=>g.drawImage(c,x-c.w*k/2,y-c.h*k/2,c.w*k,c.h*k);
 /* símbolo de cada tipo: rombo = kiosk, círculo = café, hexágono = tasting room */
 function sym(q,k,r){q.beginPath();if(k==1)q.arc(0,0,r,0,7);else if(!k){const a=r*1.18;q.moveTo(0,-a);q.lineTo(a,0);q.lineTo(0,a);q.lineTo(-a,0);q.closePath()}else{const a=r*1.12;for(let i=0;i<6;i++){const t=i*1.0472+.5236;q.lineTo(a*Math.cos(t),a*Math.sin(t))}q.closePath()}}
 const shopSprite=k=>sprite('k'+k,64,64,q=>{q.lineJoin='round';q.save();q.translate(-2,3);sym(q,k,18);q.fillStyle='rgba(70,58,40,.18)';q.fill();q.restore();sym(q,k,18);q.fillStyle='#fff';q.fill();sym(q,k,17);q.strokeStyle=INK;q.lineWidth=2.2;q.stroke()});
+/* mesas de un café que ya creció: una por lado y luego otra pareja */
+const seats=n=>sprite('m'+n,96,96,q=>{for(let i=0;i<n*2;i++){const a=i<2?i*Math.PI:Math.PI*(i==2?.25:1.25),x=31*Math.cos(a),y=31*Math.sin(a);disc(q,x,y,4.6,'#fff');q.strokeStyle=INK;q.lineWidth=1.5;q.beginPath();q.arc(x,y,4.6,0,7);q.stroke();for(const d of[-1,1])disc(q,x-Math.sin(a)*d*8,y+Math.cos(a)*d*8,2.1,INK)}});
 const waitSprite=k=>sprite('w'+k,64,64,q=>{q.lineJoin='round';sym(q,k,18);q.fillStyle='#fff';q.fill();sym(q,k,17);q.strokeStyle=RED;q.lineWidth=2.2;q.setLineDash([4.5,3.6]);q.stroke()});
 const lostSprite=()=>sprite('lost',64,64,q=>{rr(q,-16,-16,32,32,7,'#8a849c');q.fillStyle='#fff';q.fillRect(-8,-8,16,3.6);q.fillRect(-1.8,-8,3.6,17)});
 const beanSprite=c=>sprite('b'+c,20,24,q=>{q.rotate(.5);q.fillStyle='#fff';q.beginPath();q.ellipse(0,0,6.8,9.2,0,0,7);q.fill();q.fillStyle=c;q.beginPath();q.ellipse(0,0,5.2,7.6,0,0,7);q.fill();q.strokeStyle='rgba(255,255,255,.85)';q.lineWidth=1.3;q.beginPath();q.moveTo(.5,-7);q.bezierCurveTo(-3,-2,3,2,-.5,7);q.stroke()});
@@ -63,6 +65,7 @@ window.onSim=(k,a)=>{
   if(k=='drop'){const s=S.shops[a.i];if(a.first){fx.push({x:s.x,y:s.y,t:T,c:RCOL[a.r],big:1});[0,1,2].forEach(i=>setTimeout(()=>note(PENTA[(a.i+i*2)%8],.05,.5),i*80))}else{fx.push({x:s.x,y:s.y,t:T,c:RCOL[a.r]});note(PENTA[(a.i*3+a.got)%8],.035)}}
   else if(k=='shop'&&playing){note(523,.045,.6);const s=S.shops[a];fx.push({x:s.x,y:s.y,t:T,c:RED,big:1});if(auto)frameCity();if(s.k==2&&S.shops.filter(q=>q.k==2).length==1)say('A tasting room. It wants better beans.');else if(s.k==1&&s.w!=1&&S.shops.filter(q=>q.k==1&&q.w==s.w).length==1)say(`This café likes ${TASTE[s.w].n} roast.`)}
   else if(k=='lost'){say(`Titan took ${S.shops[a].n}. ${S.lost} of 3.`,1);note(130,.12,1,'sawtooth');dirtyUI=1;if(sheet&&sheet.k=='shop'&&sheet.i==a)closeSheet()}
+  else if(k=='grow'){const s=S.shops[a];fx.push({x:s.x,y:s.y,t:T,c:'#3f8a63',big:1});note(784,.045,.6);if(!S.grew){S.grew=1;say(`${s.n} is growing. It will sell more cups.`)}}
   else if(k=='geo'){rpath[a]=null;dirtyUI=1;if(sheet&&sheet.k=='route'&&!S.routes[sheet.i].on)closeSheet()}
   else if(k=='event')say(a.m,a.k!='rush');
   else if(k=='home'){pend=`${S.homes[a].n} Roastery is open. Tap it to set its brew.`;if(auto)frameCity();else{const h=S.homes[a];fly(h.x*C+50,h.y*C+50)}}
@@ -116,7 +119,7 @@ function draw(dt){
   for(let i=0;i<S.shops.length;i++){const o=S.shops[i];if(!o.lost&&(!o.open||o.a>.2)&&(!vis(o.x,o.y,0)||(o.y-y0)*cam.z<safeT-34))alerts.push([o,i]);if(!vis(o.x,o.y,60))continue;const age=S.t-o.t,pop=age<.4&&!calm?.4+.6*Math.sin(Math.min(1,age/.4)*1.9)/.946:1;
     if(nt&&o.open&&!o.lost&&o.num>0){g.globalCompositeOperation='lighter';g.globalAlpha=nt*.6;put(glow(),o.x,o.y,1.1*k);g.globalCompositeOperation='source-over';g.globalAlpha=1}
     g.save();g.translate(o.x,o.y);const on=target==i||sheet&&sheet.k=='shop'&&sheet.i==i;g.scale(pop*k*(on?1.18:1),pop*k*(on?1.18:1));
-    if(o.lost)put(lostSprite(),0,0);else{const c=ROAST[TASTE[o.w].r];put(o.open?shopSprite(o.k):waitSprite(o.k),0,0);
+    if(o.lost)put(lostSprite(),0,0);else{const c=ROAST[TASTE[o.w].r];if(o.open&&o.z)put(seats(o.z),0,0);put(o.open?shopSprite(o.k):waitSprite(o.k),0,0);
       if(o.open){const f=clamp(o.num/shopCap(o),0,1);if(f>.02){sym(g,o.k,13.2*Math.sqrt(f));g.fillStyle=o.k?c:INK;g.fill()}}
       if(o.a>.02){g.lineCap='round';ring(0,0,24+pt*o.a*1.5,Math.min(1,o.a),RED,3.6)}
       if(wants(o)){const y=-31+(calm?0:Math.sin(T*3+i)*1.8),two=o.open&&o.k==2&&(o.bf??1)<(o.rf??1);if(two){put(beanSprite(c),-5,y,.95);put(beanSprite(c),6,y,.95)}else put(beanSprite(o.k?c:'#8a5530'),0,y,1.05)}}
