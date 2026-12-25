@@ -1,109 +1,107 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8">
-<title>Última taza</title>
-<meta name="claude:search" content="Juego de estrategia minimalista en español: dibujas rutas por las calles de un Londres ilustrado para llevar café fresco de la tostaduría a los cafés, cambias el método de cada barra y eliges una carta al mes. Una sola ciudad grande que se pone más difícil. Parecido a Mini Metro, Mini Motorways y otros juegos de reparto de café.">
+<html lang="en"><head><meta charset="utf-8">
+<title>Last Cup</title>
+<meta name="description" content="A quiet coffee route game set in London. Draw routes, blend beans, keep the cafés open.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Última taza"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#e9dfc6">
+<meta name="apple-mobile-web-app-title" content="Last Cup"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#e3ddcf">
 <style>
-:root{color-scheme:light;--ink:#2f261e;--paper:#fcf7ea;--soft:#7a6b5a;--line:#e4d8bf;--red:#d8432f;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+:root{color-scheme:light;--ink:#2e2823;--paper:#fbf9f4;--soft:#6d6357;--line:#ddd6c6;--red:#cf4a38;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;background:#e9dfc6;color:var(--ink);font:600 16px/1.35 "Avenir Next",Avenir,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
-canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
-button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+html,body{height:100%;margin:0;overflow:hidden;background:#e3ddcf;color:var(--ink);font:500 16px/1.35 "Avenir Next",Avenir,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
 button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-h1,h2,h3{font-family:"Gill Sans","Avenir Next",system-ui,sans-serif;font-weight:700;margin:0;line-height:1.05}
-svg.i{width:24px;height:24px;fill:currentColor;display:block}
-.pill{background:var(--paper);border-radius:26px;box-shadow:0 2px 0 rgba(70,50,25,.22);height:48px;display:flex;align-items:center;pointer-events:auto}
-#top{position:fixed;top:calc(14px + var(--st));left:calc(18px + var(--sl));right:calc(14px + var(--sr));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;z-index:2}
-#place{flex:none;background:var(--paper);border-radius:14px;padding:8px 14px 9px;box-shadow:0 2px 0 rgba(70,50,25,.22)}
-#place h1{font-size:26px;letter-spacing:.12em}
-#place p{margin:3px 0 0;font-size:14px;color:var(--soft);white-space:nowrap}
-#bar{height:4px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden}#bar i{display:block;height:100%;background:var(--red);transform-origin:0 0;transform:scaleX(0)}
-#rt{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-#cups{padding:0 16px;gap:7px;font-size:15px}#cups b{font:700 23px "Avenir Next",Avenir,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-#lives{padding:0 12px;gap:4px}#lives svg{width:22px;height:22px;color:#d9ccb2}#lives svg.x{color:var(--red)}
-#spd{padding:0 3px}#spd button,#menuB{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#a89a85}
-#spd button.on{background:var(--ink);color:var(--paper)}
-#menuB{width:48px;height:48px;color:var(--ink);justify-content:center}
-#note{width:max-content;position:fixed;left:50%;top:calc(84px + var(--st));transform:translate(-50%,-16px);opacity:0;transition:opacity .25s,transform .25s;background:var(--ink);color:var(--paper);border-radius:22px;padding:10px 18px;max-width:min(92vw,520px);text-align:center;pointer-events:none;z-index:3;font-size:15px}
-#note.on{opacity:1;transform:translate(-50%,0)}#note.bad{background:var(--red)}
-#bot{position:fixed;left:calc(10px + var(--sl));right:calc(10px + var(--sr));bottom:calc(12px + var(--sb));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;z-index:2}
-#dock{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:flex-end}
-.tile{pointer-events:auto;background:var(--paper);border-radius:12px;box-shadow:0 2px 0 rgba(70,50,25,.25);overflow:hidden;min-width:88px;text-align:center;display:block}
-.tile span{display:flex;align-items:center;justify-content:center;gap:5px;height:42px;padding:0 10px;font:700 20px "Avenir Next",Avenir,system-ui,sans-serif}
-.tile em{display:block;background:var(--ink);color:var(--paper);font-style:normal;font-size:13px;padding:4px 8px 5px}
-.tile.z span{opacity:.35}
-#brewB em{background:var(--red)}
-#chips{display:flex;gap:6px;pointer-events:auto}
-#chips button{width:44px;height:48px;border-radius:12px;color:#fff;font:700 18px "Avenir Next",Avenir,system-ui,sans-serif;box-shadow:0 2px 0 rgba(70,50,25,.3);display:grid;place-items:center;border:3px solid transparent}
-#chips button.on{border-color:var(--paper);outline:3px solid var(--ink)}
-#zoom{position:fixed;right:calc(14px + var(--sr));bottom:calc(16px + var(--sb));display:flex;flex-direction:column;gap:8px;z-index:2}
-#zoom button{width:44px;justify-content:center;height:44px;font-size:22px}
-#sheet{pointer-events:auto;background:var(--paper);border-radius:18px;box-shadow:0 6px 0 rgba(70,50,25,.18),0 14px 40px rgba(60,40,20,.25);padding:14px 16px;width:min(460px,100%);display:none}
-#sheet.on{display:block;animation:up .16s ease-out}@keyframes up{from{transform:translateY(14px);opacity:0}}
-#sheet header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}#sheet h2{font-size:21px}
-#sheet p{margin:0 0 10px;font-weight:400;font-size:15px;color:#5b4d3f}
-.x{width:44px;height:44px;margin:-8px -10px -8px 0;font-size:24px;border-radius:50%}
-#grid{display:grid;gap:7px 8px;align-items:center}
-#grid .hd{text-align:center;font-size:14px}#grid .hd svg{margin:0 auto 1px}#grid small{font-weight:400;font-size:13px;color:var(--soft);display:block}
-.mt{height:7px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 6px 0}.mt i{display:block;height:100%;transform-origin:0 0;background:currentColor}
-#grid .lb{font-size:14px}
-#grid button{height:46px;border-radius:12px;background:#f1e7d0;color:#a8977d;display:grid;place-items:center}
-#grid button.on{background:var(--c);color:#fff}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.btn{min-height:46px;border-radius:23px;padding:0 18px;background:#efe4cb;display:inline-flex;align-items:center;gap:8px}.btn.p{background:var(--red);color:#fff}.btn:disabled{opacity:.4;cursor:default}
-.dot{width:14px;height:14px;border-radius:50%;flex:none}
-.step{display:flex;align-items:center;gap:4px;background:#efe4cb;border-radius:23px}.step button{width:46px;height:46px;font-size:24px}.step b{min-width:112px;text-align:center}
-.ov{position:fixed;inset:0;display:none;z-index:5;background:rgba(47,38,30,.5);place-items:center;padding:20px;overflow:auto}.ov.on{display:grid}
-.box{background:var(--paper);border-radius:24px;padding:26px;width:min(560px,100%);box-shadow:0 8px 0 rgba(40,25,10,.25)}
-.box h2{font-size:32px;margin-bottom:6px}.box>p{margin:0 0 18px;font-weight:400}
-#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-#cards button{background:#fff;border-radius:18px;box-shadow:0 0 0 2px var(--line),0 5px 0 var(--line);text-align:left;overflow:hidden;display:flex;flex-direction:column;transition:transform .12s}
-#cards button:hover{transform:translateY(-4px)}
-#cards div{height:104px;display:grid;place-items:center;color:#fff}#cards div svg{width:58px;height:58px}
-#cards h3{font-size:20px;padding:14px 14px 0}#cards p{margin:5px 14px 16px;font-weight:400;font-size:15px}
-#start{background:linear-gradient(90deg,rgba(38,28,20,.82),rgba(38,28,20,.35) 60%,rgba(38,28,20,.05));place-items:center start;padding:6vw;color:#fcf7ea}
-#start h2{font-size:clamp(54px,11vw,118px);line-height:.92;margin-bottom:16px}#start p{max-width:27em;font-weight:400;font-size:18px;margin:0 0 24px}
-#start #off{font-size:15px;margin:18px 0 0;min-height:1.4em}#start .btn{min-height:54px;font-size:18px;padding:0 28px;color:var(--ink);background:var(--paper)}#start .btn.p{background:var(--red);color:#fff}
-#over dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 22px}#over dt{font-weight:400;font-size:14px;color:var(--soft)}#over dd{margin:0;font:700 34px "Avenir Next",Avenir,system-ui,sans-serif}#over dl div{display:flex;flex-direction:column-reverse}
-#menu ul{margin:0 0 20px;padding-left:20px;font-weight:400}#menu li{margin:6px 0}
-body.idle #top,body.idle #bot,body.idle #zoom{visibility:hidden}
-@media(max-width:640px){#place h1{font-size:18px;letter-spacing:.06em}#chips{flex-basis:100%;justify-content:center}#chips:empty{display:none}body.sh #zoom{visibility:hidden}#place{padding:7px 11px 8px}#place p{font-size:13px}#top{left:calc(10px + var(--sl));right:calc(10px + var(--sr))}#cups{padding:0 12px}#cups span{display:none}#rt{gap:6px;max-width:232px}#zoom{bottom:calc(150px + var(--sb));right:10px}#zoom .zz{display:none}#note{top:calc(126px + var(--st))}.box{padding:20px}#start{background:linear-gradient(0deg,rgba(38,28,20,.88),rgba(38,28,20,.35));place-items:end start;padding-bottom:calc(9vh + var(--sb))}#cards div{height:80px}#cards h3{font-size:18px}}
-@media(max-height:480px){#sheet{max-height:calc(100vh - 150px - var(--sb));overflow:auto;overscroll-behavior:contain}#grid button{height:40px}body.sh #note{visibility:hidden}.box{padding:16px}#cards div{height:56px}#cards div svg{width:36px;height:36px}#dock{flex-wrap:nowrap}}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600;line-height:1.1}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none}
+/* arriba: ciudad y mes sin caja; reloj y menú */
+#top{position:fixed;top:calc(12px + var(--st));left:calc(18px + var(--sl));right:calc(12px + var(--sr));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:2;transition:color .6s}
+#top h1{font-size:23px;letter-spacing:.2em;font-weight:500}
+#top p{font-size:14px;color:var(--soft);margin-top:3px;transition:color .6s}
+.night #top h1,.night #top p{color:#fff}
+#when::after{content:" · "}
+#lives{display:flex;gap:5px;margin-top:7px}#lives i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--red)}#lives i.gone{background:var(--red)}
+#rt{display:flex;gap:8px}
+.pill{background:var(--paper);border-radius:24px;height:44px;display:flex;align-items:center;pointer-events:auto;box-shadow:0 1px 3px rgba(70,58,40,.18)}
+.pill svg{width:22px;height:22px;fill:currentColor;display:block}
+#spd{padding:0 2px}#spd button{width:42px;height:40px;border-radius:20px;display:grid;place-items:center;color:#8d8374}#spd button.on{background:var(--ink);color:var(--paper)}
+#menuB,#zh{width:44px;justify-content:center}
+#zh{position:fixed;right:calc(12px + var(--sr));bottom:calc(16px + var(--sb));z-index:2;visibility:hidden;opacity:0;transition:opacity .2s}#zh.on{visibility:visible;opacity:1}
+#note{position:fixed;left:50%;top:calc(92px + var(--st));width:max-content;max-width:min(88vw,460px);transform:translate(-50%,-8px);opacity:0;transition:opacity .25s,transform .25s;background:var(--ink);color:var(--paper);border-radius:20px;padding:9px 17px;text-align:center;text-wrap:balance;pointer-events:none;z-index:3;font-size:15px}
+#note.on{opacity:1;transform:translate(-50%,0)}#note.bad{background:#b93d2c}
+/* panel chico */
+#sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sb));width:min(400px,calc(100% - 24px));background:var(--paper);border-radius:20px;box-shadow:0 6px 28px rgba(60,48,30,.22);padding:16px 18px;display:none;z-index:4}
+#sheet.on{display:block;animation:up .16s ease-out}@keyframes up{from{transform:translate(-50%,12px);opacity:0}}
+#sheet header{display:flex;justify-content:space-between;gap:10px}#sheet h2{font-size:19px;display:flex;align-items:center;gap:9px}#sheet header p{font-size:15px;color:var(--soft);margin-top:5px}
+.x{width:44px;height:44px;margin:-11px -13px 0 0;font-size:25px;text-align:center;flex:none;color:var(--soft)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#sheet .row:not(:empty){margin-top:13px}
+.btn{min-height:46px;border-radius:23px;padding:0 20px;background:#ece6d9;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:600}.btn.p{background:var(--ink);color:var(--paper)}.btn:disabled,.step button:disabled{opacity:.35;cursor:default}
+.step{display:flex;align-items:center;background:#ece6d9;border-radius:23px}.step button{width:46px;height:46px;font-size:23px;text-align:center}.step b{min-width:62px;text-align:center;font-weight:600}
+/* calidad: cinco puntos */
+.q{display:inline-flex;gap:3px;flex:none}.q i{width:7px;height:10px;border-radius:50%;background:#d8d0bf;transform:rotate(18deg)}.q i.f{background:var(--ink)}
+/* la tostaduría */
+#bench{position:fixed;inset:0;z-index:6;display:none;background:var(--paper);padding:calc(16px + var(--st)) calc(20px + var(--sr)) calc(16px + var(--sb)) calc(20px + var(--sl));grid-template:"head head" auto "jar beans" minmax(0,1fr) "stats stats" auto "roasting roasting" auto "done done" auto/112px minmax(0,1fr);gap:16px 18px}
+#bench.on{display:grid;animation:fade .15s}@keyframes fade{from{opacity:0}}
+#bhead{grid-area:head;min-height:62px}#tabs{display:flex;gap:4px;margin:0 -8px 12px;overflow-x:auto;scrollbar-width:none}#tabs:empty{display:none}#tabs button{padding:9px 12px;border-radius:20px;font-size:15px;color:var(--soft);white-space:nowrap}#tabs button.on{background:#ece6d9;color:var(--ink);font-weight:600}
+#bname{font-size:30px;letter-spacing:.01em}#tip{font-size:14px;color:#b93d2c;min-height:1.35em;margin-top:4px}
+#jar{grid-area:jar;position:relative;border-radius:16px 16px 34px 34px;overflow:hidden;box-shadow:inset 0 0 0 3px var(--ink);background:#ece6d9;touch-action:none;margin-top:14px}
+.lay{position:absolute;left:0;right:0;display:grid;place-items:center;color:#fff;font-weight:600;font-size:17px;text-shadow:0 1px 2px rgba(30,20,10,.45)}
+#jar::after{content:"";position:absolute;inset:0;border:3px solid var(--ink);border-radius:inherit;pointer-events:none}
+.grip{position:absolute;left:0;right:0;height:36px;margin-top:-18px;cursor:ns-resize;touch-action:none}.grip::after{content:"";position:absolute;left:50%;top:14px;width:42px;height:8px;margin-left:-21px;border-radius:4px;background:#fff;box-shadow:0 1px 3px rgba(30,20,10,.5)}
+#beans{grid-area:beans;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;margin:14px -8px 0}
+#beans button{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;min-height:54px;flex:none;color:var(--soft)}#beans span:not(.q){flex:1}#beans b{display:block;font-weight:600;font-size:16px;color:var(--ink)}#beans small{font-size:13px}
+#beans button .dot{background-clip:content-box;opacity:.55}#beans button.on{background:#ece6d9}#beans button.on .dot{opacity:1;box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
+#stats{grid-area:stats;display:grid;grid-template-columns:auto auto auto;justify-content:space-between;margin:0}#stats dt{font-size:13px;color:var(--soft)}#stats dd{margin:2px 0 0;font-weight:600;font-size:15px;min-height:21px;display:flex;align-items:center}
+#roasting{grid-area:roasting}#roasting p{display:flex;justify-content:space-between;gap:10px;font-size:15px;color:var(--soft);margin-bottom:9px}#rname{color:var(--ink);font-weight:600}
+#roast{display:grid;grid-template-columns:repeat(7,1fr);height:48px;touch-action:none}#roast button{pointer-events:auto}#roast button:first-child{border-radius:12px 0 0 12px}#roast button:last-child{border-radius:0 12px 12px 0}
+#roast button.on{transform:scale(1.08,1.22);border-radius:9px;box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink);z-index:1}
+#wish{display:grid;grid-template-columns:repeat(7,1fr);font-size:14px;color:var(--soft);height:20px;margin-top:12px}#wish span{display:flex;justify-content:center;align-items:center;gap:4px}#wish svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+#done{grid-area:done;min-height:52px;border-radius:26px;font-size:17px}
+/* pantallas encima del mapa */
+.ov{position:fixed;inset:0;display:none;z-index:7;background:rgba(227,221,207,.95);place-items:center;padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(20px + var(--sb)) calc(20px + var(--sl));overflow:auto}.ov.on{display:grid;animation:fade .2s}
+.box{width:min(620px,100%)}.box h2{font-size:30px;margin-bottom:5px}.box>p{color:var(--soft);margin-bottom:18px}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#cards button{background:var(--paper);border-radius:20px;padding:20px 18px 22px;display:flex;flex-direction:column;gap:7px;box-shadow:0 2px 10px rgba(70,58,40,.12)}#cards svg{width:44px;height:44px;fill:var(--ink);margin-bottom:12px}#cards h3{font-size:19px}#cards p{font-size:15px;color:var(--soft)}
+#mark{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#mark button{background:var(--paper);border-radius:18px;padding:20px 18px 16px;box-shadow:0 2px 10px rgba(70,58,40,.12);display:flex;flex-direction:column;gap:8px;overflow:hidden;transition:opacity .15s}#mark h3{font-size:20px;overflow-wrap:anywhere}#mark .dot{background:var(--k);margin-right:8px}#mark small{font-size:14px;color:var(--soft)}#mark p{font-size:14px;color:var(--soft)}#mark p b{color:var(--ink);font-weight:600}
+#mark button.on{outline:3px solid var(--ink)}#mark button.off{opacity:.45}#market .btn{width:100%;min-height:52px}#market .btn:disabled{opacity:1;background:#d3cab8;color:var(--soft)}
+#start{background:linear-gradient(rgba(227,221,207,.8),rgba(227,221,207,.62));text-align:center}#start h2{font-size:clamp(46px,13vw,84px);font-weight:500;letter-spacing:.06em}#start p{color:var(--soft);margin:12px auto 30px;max-width:22em}#start .row{flex-direction:column}#start .btn{width:210px;min-height:52px;font-size:17px}#start .btn:not(.p){background:var(--paper)}#start #off,#start #best{font-size:14px;margin:18px 0 0;min-height:1.35em}#start #off{margin-top:4px}
+#over dl{display:flex;gap:36px;margin:20px 0 26px}#over dt{font-size:15px;color:var(--soft)}#over dd{margin:0;font-weight:500;font-size:44px;line-height:1.1}#over dl div{display:flex;flex-direction:column-reverse}
+#menu ul{margin:14px 0 24px;padding:0;list-style:none}#menu li{display:flex;gap:14px;align-items:center;margin:13px 0}#menu li svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}#menu .btn:not(.p){background:var(--paper)}
+body.idle #top,body.idle #zh,body:has(.ov.on) :is(#top,#zh,#sheet,#note){visibility:hidden}
+@media(max-width:560px){#mark{grid-template-columns:1fr;gap:10px}#mark button{display:grid;grid-template-columns:1fr auto;padding:16px;gap:4px 10px;align-items:start}#mark p{grid-column:1/-1}#mark h3{display:inline;margin-right:7px}#spd button{width:38px}}
+@media(max-height:500px){#bench{grid-template:"head head stats" auto "jar beans roasting" minmax(0,1fr) "jar beans done" auto/104px minmax(220px,1fr) minmax(260px,1fr);gap:8px 22px}#bhead{min-height:0}#tabs{margin-bottom:5px}#tabs button{padding:6px 12px}#bname{font-size:25px}#jar,#beans{margin-top:0}#roasting{align-self:center}#note{top:calc(66px + var(--st))}.box{width:min(760px,100%)}.box h2{font-size:25px}.box>p{margin-bottom:10px}#cards button{padding:14px 16px}#cards svg{width:32px;height:32px;margin-bottom:4px}#mark button{padding:16px 14px 11px;gap:4px}#mark{margin-bottom:10px}#start h2{font-size:52px}#start p{margin:6px auto 16px}#start .row{flex-direction:row;justify-content:center}#menu ul{margin:6px 0 12px}#menu li{margin:7px 0}#over dl{margin:10px 0 14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body class="idle">
-<canvas id="c" aria-label="Mapa de Londres"></canvas>
-<div id="top">
-  <div id="place"><h1>LONDRES</h1><p id="when">Enero</p><div id="bar"><i></i></div></div>
-  <div id="rt">
-    <div class="pill" id="cups"><b>0</b><span>tazas</span></div>
-    <div class="pill" id="lives" role="img" aria-label="Cafés perdidos"></div>
-    <div class="pill" id="spd"><button data-s="0" aria-label="Pausa"><svg class="i"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button><button data-s="1" aria-label="Normal"><svg class="i"><path d="M8 5l11 7-11 7z"/></svg></button><button data-s="2.5" aria-label="Rápido"><svg class="i"><path d="M4 6l8 6-8 6zM12.5 6l8 6-8 6z"/></svg></button></div>
-    <button class="pill" id="menuB" aria-label="Menú"><svg class="i"><path d="M4 6h16v2.4H4zM4 10.8h16v2.4H4zM4 15.6h16V18H4z"/></svg></button>
-  </div>
-</div>
+<canvas id="c" aria-label="Map of London"></canvas>
+<div id="top"><div><h1>LONDON</h1><p><span id="when">January</span><span id="cups">0 cups</span></p><div id="lives" role="img" aria-label="Cafés lost"></div></div>
+  <div id="rt"><div class="pill" id="spd"><button data-s="0" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7.500 6h3v12h-3zM13.500 6h3v12h-3z"/></svg></button><button data-s="1" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5.500l10.500 6.500L8 18.500z"/></svg></button><button data-s="2.5" aria-label="Fast"><svg viewBox="0 0 24 24"><path d="M4 6.500l8 5.500-8 5.500zM12.500 6.500l8 5.500-8 5.500z"/></svg></button></div>
+  <button class="pill" id="menuB" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14v2H5zM5 11h14v2H5zM5 15h14v2H5z"/></svg></button></div></div>
 <div id="note" role="status"></div>
-<div id="bot"><section id="sheet"></section>
-  <div id="dock"><div id="chips"></div>
-    <button class="tile" id="brewB"><span></span><em>Cambiar brew</em></button>
-    <button class="tile" id="routeB"><span></span><em>Rutas libres</em></button>
-    <button class="tile" id="vanB"><span></span><em>Furgonetas</em></button></div></div>
-<div id="zoom"><button class="pill zz" id="zi" aria-label="Acercar">+</button><button class="pill zz" id="zo" aria-label="Alejar">−</button><button class="pill" id="zh" aria-label="Ir a la tostaduría"><svg class="i"><path d="M12 3l9 8h-3v9h-4.500v-6h-3v6H6v-9H3z"/></svg></button></div>
+<button class="pill" id="zh" aria-label="Show the whole city"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button>
+<section id="sheet"></section>
 
-<div class="ov" id="start"><div><h2>Última<br>taza</h2><p>Dibuja rutas por Londres y que ningún café se quede sin servir. Si pierdes tres, la cadena Titán se queda con la ciudad.</p><div class="row"><button class="btn p" id="goNew">Jugar</button><button class="btn" id="goOn">Continuar partida</button></div><p id="off"></p></div></div>
-<div class="ov" id="deal"><div class="box"><h2 id="dealT"></h2><p id="dealP"></p><div id="cards"></div></div></div>
-<div class="ov" id="over"><div class="box"><h2>Titán se quedó con Londres</h2><p id="overP"></p><dl><div><dt>tazas servidas</dt><dd id="oC"></dd></div><div><dt>meses</dt><dd id="oM"></dd></div><div><dt>tu récord</dt><dd id="oB"></dd></div></dl><button class="btn p" id="again">Otra partida</button></div></div>
-<div class="ov" id="menu"><div class="box"><h2>Cómo se juega</h2><ul>
-<li>Arrastra desde la tostaduría hasta un café para abrir una ruta. Pasa por más cafés para sumarlos.</li>
-<li>Arrastra desde el último café para alargar la ruta, o jala la línea a la mitad para meter una parada.</li>
-<li>Cada café pide un brew. Cámbialo con el botón rojo; el cambio es inmediato.</li>
-<li>El café pierde frescura en el camino: ruta larga, taza floja.</li>
-<li>Arrastra el mapa para moverte y pellizca o usa la rueda para acercar.</li></ul>
-<div class="row"><button class="btn p" id="mGo">Seguir jugando</button><button class="btn" id="mSnd"></button><button class="btn" id="mNew">Empezar de cero</button></div></div></div>
+<section id="bench" aria-label="Roastery">
+  <div id="bhead"><div id="tabs"></div><h2 id="bname"></h2><p id="tip" role="status"></p></div>
+  <div id="jar"></div><div id="beans"></div>
+  <dl id="stats"><div><dt>Quality</dt><dd id="sQ"></dd></div><div><dt>Roasts</dt><dd id="sR"></dd></div><div><dt>Stays fresh</dt><dd id="sF"></dd></div></dl>
+  <div id="roasting"><p><span id="rname"></span><span id="happy"></span></p><div id="roast"></div><div id="wish"></div></div>
+  <button class="btn p" id="done">Done</button>
+</section>
+
+<div class="ov" id="start"><div><h2>LAST CUP</h2><p>Keep London in coffee. Lose three cafés and the Titan chain takes the city.</p><div class="row"><button class="btn p" id="goNew">Play</button><button class="btn" id="goOn">Continue</button></div><p id="best"></p><p id="off"></p></div></div>
+<div class="ov" id="deal"><div class="box"><h2 id="dealT"></h2><p>Choose one. The other sails away.</p><div id="cards"></div></div></div>
+<div class="ov" id="market"><div class="box"><h2 id="markT"></h2><p>Two stay, one goes back on the boat.</p><div id="mark"></div><button class="btn p" id="takeB"></button></div></div>
+<div class="ov" id="over"><div class="box"><h2>Titan took London</h2><p id="overP"></p><dl><div><dt>cups served</dt><dd id="oC"></dd></div><div><dt>months</dt><dd id="oM"></dd></div></dl><button class="btn p" id="again">Play again</button></div></div>
+<div class="ov" id="menu"><div class="box"><h2>Paused</h2><ul>
+<li><svg viewBox="0 0 24 24"><path d="M4 19h8V6h8"/><circle cx="4" cy="19" r="1.500"/></svg>Drag from the roastery to a café. Pull a line to add a stop.</li>
+<li><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 .1 0zM12 8v5l3 2"/></svg>Coffee goes stale on long routes.</li>
+<li><svg viewBox="0 0 24 24"><path d="M3 20V10l6 4v-4l6 4V5h5v15z"/></svg>Tap a roastery to change its blend and roast.</li>
+<li><svg viewBox="0 0 24 24"><path d="M5 5l3.500 3.500L5 12 1.500 8.500zM15 6.500l5 2.900v5.700l-5 2.900-5-2.900V9.400z"/></svg>Kiosks take any roast. Tasting rooms want fine beans.</li></ul>
+<div class="row"><button class="btn p" id="mGo">Resume</button><button class="btn" id="mSnd"></button><button class="btn" id="mNew"></button></div></div></div>
 <script src="city.js"></script><script src="sim.js"></script><script src="view.js"></script>
 </body></html>
