@@ -35,8 +35,8 @@ const pick=a=>a[Math.random()*a.length|0];
 
 /* --- tostadurías --- */
 const mkHome=([x,y])=>({x,y,d:doorOf(x,y),n:area(x,y)[0],mix:[[0,100]],roast:3,stock:5,drums:1,fresh:1});
-function newGame(){S={v:2,t:0,mt:0,month:0,cups:0,lost:0,over:false,homes:[mkHome(HOMES[0])],beans:[0],
-  shops:[],routes:RCOL.map(()=>({on:false,home:0,stops:[]})),routeMax:2,vans:[],vanMax:2,up:{cap:0,speed:0,cold:0,shelf:0},
+function newGame(id){loadCity(id||CT.id);S={v:2,city:CT.id,bikes:[],place:null,t:0,mt:0,month:0,cups:0,lost:0,over:false,homes:[mkHome(HOMES[0])],beans:[0],
+  shops:[],routes:RCOL.map(()=>({on:false,home:0,stops:[]})),routeMax:CT.start,vans:[],vanMax:CT.start,up:{cap:0,speed:0,cold:0,shelf:0},
   taste:[0,1,2].map(()=>Math.random()),spawnT:.3,evT:60,ev:null,cards:null,market:null,first:0};
   S.homes[0].fresh=0;shut.fill(0);flushPaths();geo=[];return S}
 /* lo que da una mezcla: calidad, velocidad, frescura y cuánto rinde */
@@ -57,7 +57,7 @@ function dropBean(h,b){const o=h.mix.filter(m=>m[0]!=b);if(!o.length||o.reduce((
 function slide(h,i,v){const a=h.mix[i],b=h.mix[i+1],s=a[1]+b[1],lo=Math.max(5,s-CAP[BEANS[b[0]].q]),hi=Math.min(s-5,CAP[BEANS[a[0]].q]);a[1]=clamp(Math.round(v/5)*5,lo,hi);b[1]=s-a[1]}
 
 /* --- valores que dependen del avance --- */
-const vanCap=()=>6+2*S.up.cap, vanSpeed=()=>126*(1+.13*S.up.speed)*(S.ev&&S.ev.k=='rain'?.72:1), shopCap=s=>8+KIND[s.k].cap+3*S.up.shelf+3*(s.z||0);
+const vanCap=()=>6+2*S.up.cap, vanSpeed=()=>126*(1+.13*S.up.speed)*(S.ev&&S.ev.k=='rain'?.72:1), shopCap=s=>8+KIND[s.k].cap+3*S.up.shelf+3*(s.z||0)+(s.hub?14:0);
 const stockCap=h=>16+10*h.drums;
 const patience=s=>s&&!s.open?Math.max(45,100-S.month*3):Math.max(24,88-S.month*3);
 const spawnGap=()=>Math.max(40,82-S.month*2.6);
@@ -65,7 +65,7 @@ const spawnGap=()=>Math.max(40,82-S.month*2.6);
 const GROW=[MONTH*1.1,MONTH*2.6];
 const dayMul=()=>{const p=S.mt/MONTH;return p<.28?1.3:p<.68?1:.62};
 const night=()=>{const p=S.mt/MONTH;return p<.06&&S.month?1-p/.06:p<.66?0:p<.8?(p-.66)/.14:1};
-const demand=s=>s.r*(1+.2*(s.z||0))*(1+.03*S.month+.002*S.month*S.month)*dayMul()*(S.ev&&S.ev.k=='rush'&&Math.hypot(s.x-S.ev.x,s.y-S.ev.y)<S.ev.r?2:1);
+const demand=s=>CT.hard*s.r*(1+.2*(s.z||0))*(1+.03*S.month+.002*S.month*S.month)*dayMul()*(S.ev&&S.ev.k=='rush'&&Math.hypot(s.x-S.ev.x,s.y-S.ev.y)<S.ev.r?2:1);
 const fresh=(a,p)=>a<=p?1:Math.max(.4,1-(a-p)/45);
 const freeRoutes=()=>S.routeMax-S.routes.filter(r=>r.on).length, freeVans=()=>S.vanMax-S.vans.length;
 const alive=i=>S.shops[i]&&!S.shops[i].lost;
@@ -79,7 +79,7 @@ function placeShop(x,y,k,w){const d=doorOf(x,y);if(d<0)return -1;
 function tasteFor(x,y){const u=S.month<2?1:S.month<5?2:3,o=[1,S.taste[0]<.5?2:0,S.taste[0]<.5?0:2].slice(0,u),a=area(x,y);
   if(Math.random()<.68)return o[Math.floor((rnd(a[1],a[2],7)*97+S.taste[1]*3))%o.length];return pick(o)}
 function spawn(){if(S.shops.filter(s=>!s.lost).length>=MAXSHOPS)return;
-  const n=S.shops.length;if(!n)return placeShop(22,12,1,1);
+  const n=S.shops.length;if(!n)return placeShop(...CT.first,1,1);
   const R=2.2+Math.min(n,6)*.2+S.month*1.2,hs=S.homes;let best=null,bv=-1e9;
   for(let q=0;q<60;q++){const o=pick(hs),a=Math.random()*6.283,r=1.8+Math.random()*R,x=Math.round(o.x+Math.cos(a)*r*1.15),y=Math.round(o.y+Math.sin(a)*r*1.05);
     if(x<3||y<3||x>GW-4||y>GH-4||cell[ci(x,y)]!='lot')continue;const d=doorOf(x,y);if(d<0)continue;
@@ -112,14 +112,27 @@ function delRoute(r){S.routes[r]={on:false,home:0,stops:[]};S.vans=S.vans.filter
 
 /* --- furgonetas: se acomodan solas; desde la ruta se puede mover una --- */
 const vansOn=r=>S.vans.reduce((n,v)=>n+(v.r==r),0);
-const load=r=>S.routes[r].stops.reduce((a,i)=>a+S.shops[i].r*(1+2*S.shops[i].a),0)*(geo[r].len+350);
-const need=(r,n)=>load(r)/Math.max(.2,n);
-function addVan(r){if(freeVans()<1||!S.routes[r].on)return false;S.vans.push({r,s:0,n:0,dir:1,wait:0,load:1,lt:0,g:0,b:null,age:0,jx:0,jy:0});emit('vans');return true}
+const load=r=>S.routes[r].stops.reduce((a,i)=>a+pull(i)*(1+2*S.shops[i].a),0)*(geo[r].len+350);
+const need=(r,n)=>load(r)/Math.max(.2,n), vmaxOf=r=>CT.vmax+S.routes[r].stops.reduce((n,i)=>n+(S.shops[i].hub?1:0),0), full=r=>vansOn(r)>=vmaxOf(r), vanRoom=()=>CT.vmax*S.routeMax+S.shops.filter(s=>s.hub&&!s.lost).length;
+function addVan(r){if(freeVans()<1||!S.routes[r].on||full(r))return false;S.vans.push({r,s:0,n:0,dir:1,wait:0,load:1,lt:0,g:0,b:null,age:0,jx:0,jy:0});emit('vans');return true}
 /* quita la furgoneta de la ruta que menos la extraña, sin dejar ninguna en cero */
 function takeVan(not){let b=-1,m=1e9;S.routes.forEach((r,i)=>{const n=vansOn(i);if(!r.on||i==not||n<2)return;const v=need(i,n-1);if(v<m){m=v;b=i}});if(b<0)return false;return popVan(b)}
 function popVan(r){let k=-1;S.vans.forEach((v,i)=>{if(v.r==r&&(k<0||v.g<S.vans[k].g))k=i});if(k<0)return false;S.vans.splice(k,1);emit('vans');return true}
-function fillVans(not=-1){while(freeVans()>0){let b=-1,m=-1;S.routes.forEach((r,i)=>{if(!r.on||i==not&&S.routes.filter(q=>q.on).length>1)return;const v=need(i,vansOn(i));if(v>m){m=v;b=i}});if(b<0)return;addVan(b)}}
-const moreVans=r=>{if(freeVans()<1&&!takeVan(r))return false;return addVan(r)};
+function fillVans(not=-1){while(freeVans()>0){let b=-1,m=-1;S.routes.forEach((r,i)=>{if(!r.on||full(i)||i==not&&S.routes.filter(q=>q.on).length>1)return;const v=need(i,vansOn(i));if(v>m){m=v;b=i}});if(b<0)return;addVan(b)}}
+const moreVans=r=>{if(full(r))return false;if(freeVans()<1&&!takeVan(r))return false;return addVan(r)};
+/* --- hub de bicicletas: un café reparte de lo suyo a los que tiene cerca --- */
+const HUBR=430,HUBL=900;
+const onRoute=i=>S.routes.some(r=>r.on&&r.stops.includes(i));
+const inHub=(a,b)=>{const p=S.shops[a],q=S.shops[b];if(a==b||p.lost||q.lost||q.hub||Math.hypot(p.x-q.x,p.y-q.y)>HUBR)return false;const w=path(p.d,q.d);return!!w&&w.len<=HUBL};
+const hubOf=i=>S.shops.findIndex((h,j)=>h.hub&&!h.lost&&inHub(j,i));
+/* lo que jala un café de su ruta: si es hub, también lo de sus vecinos sin ruta */
+const pull=i=>S.shops[i].r+(S.shops[i].hub?S.shops.reduce((t,s,j)=>t+(inHub(i,j)&&!onRoute(j)?s.r:0),0):0);
+function setHub(i){const s=S.shops[i];if(!s||s.lost||!s.open||s.hub)return false;s.hub=1;s.bt=0;S.place=null;S.vanMax++;fillVans();emit('hub',i);return true}
+function bikesStep(dt){for(let i=0;i<S.shops.length;i++){const h=S.shops[i];if(!h.hub||h.lost||!h.b||(h.bt-=dt)>0)continue;h.bt=.5;if(h.num<5)continue;let b=-1,m=9;
+    for(let j=0;j<S.shops.length;j++){const o=S.shops[j];if(S.bikes.some(k=>k.b==j)||!inHub(i,j))continue;const q=o.num/shopCap(o);if(q>(onRoute(j)?.2:.62))continue;const v=q-(o.open?0:1)-o.a;if(v<m){m=v;b=j}}
+    if(b<0)continue;const g=Math.min(3,h.num-3);h.num-=g;h.bt=.8;S.bikes.push({a:i,b,g,s:0,len:path(h.d,S.shops[b].d).len})}
+  for(let k=S.bikes.length-1;k>=0;k--){const c=S.bikes[k];c.s+=170*dt;if(c.s<c.len)continue;S.bikes.splice(k,1);const h=S.shops[c.a],o=S.shops[c.b];if(!o||o.lost)continue;
+    o.num=Math.min(shopCap(o),o.num+c.g*fit(h.b,o)/Math.max(.35,fit(h.b,h)));o.f=h.f;o.m=h.f*fit(h.b,o);o.rf=roastFit(h.b,o);o.bf=beanFit(h.b,o);o.br=h.b.r;const was=o.open;if(!was){o.open=true;o.a=0}emit('drop',{i:c.b,got:Math.round(c.g),f:h.f,r:-1,first:!was})}}
 const lessVans=r=>{if(vansOn(r)<2||S.routes.filter(q=>q.on).length<2)return false;popVan(r);fillVans(r);return true};
 
 function loading(v,dt){for(const o of S.vans)if(o.r==v.r&&o.load){if(o!=v)return;break}
@@ -131,7 +144,7 @@ function loading(v,dt){for(const o of S.vans)if(o.r==v.r&&o.load){if(o!=v)return
 function arrive(v){const R=S.routes[v.r];if(v.n==0){const h=S.homes[R.home];if(v.g&&v.b&&fresh(v.age,v.b.p)>.8)h.stock=Math.min(stockCap(h),h.stock+v.g);v.g=0;v.load=1;v.lt=0;v.dir=1;v.wait=.3;return}
   const i=R.stops[v.n-1],s=S.shops[i];
   if(s&&!s.lost&&v.g>0){const cap=shopCap(s),f=fresh(v.age,v.b.p),m=fit(v.b,s),val=f*m*v.b.v;let others=1;if(v.dir>0)for(let q=v.n;q<R.stops.length;q++){const o=S.shops[R.stops[q]];if(!o.lost&&o.num<shopCap(o)-1)others++}
-    const q=Math.min(v.g,Math.ceil(v.g/others),Math.floor((cap-s.num)/Math.max(val,.7)+.6));if(q>0){v.g-=q;s.num=Math.min(cap,s.num+q*val);s.f=f;s.m=m;s.rf=roastFit(v.b,s);s.bf=beanFit(v.b,s);s.br=v.b.r;v.wait=.3+.06*q;
+    const q=Math.min(v.g,Math.ceil(v.g/others),Math.floor((cap-s.num)/Math.max(val,.7)+.6));if(q>0){v.g-=q;s.num=Math.min(cap,s.num+q*val);s.f=f;s.m=m;s.rf=roastFit(v.b,s);s.bf=beanFit(v.b,s);s.br=v.b.r;s.b=v.b;v.wait=.3+.06*q;
       const was=s.open;if(!s.open){s.open=true;s.a=0}emit('drop',{i,got:q,f,r:v.r,first:!was});if(!S.first){S.first=1;S.spawnT=14;S.mk=6}}}
   if(v.dir>0&&(v.n>=R.stops.length||v.g==0))v.dir=-1;v.n+=v.dir}
 function vanStep(v,dt){const g=geo[v.r];if(!g)return;const e=Math.exp(-dt*5);v.jx*=e;v.jy*=e;if(!v.load&&v.g>0)v.age+=dt;if(v.wait>0){v.wait-=dt;return}
@@ -143,7 +156,7 @@ function startEvent(){const o=[];const live=S.shops.filter(s=>!s.lost&&s.open);
   if(S.month>=4)o.push(()=>({k:'rain',d:32,m:'Rain. Vans slow down.'}));
   const fr=[...new Set(S.homes.flatMap(h=>h.mix.map(m=>m[0])))].filter(b=>BEANS[b].t!='hardy');
   if(fr.length)o.push(()=>{const b=pick(fr);return{k:'frost',b,d:34,m:`Frost in ${BEANS[b].c}. Blends with ${BEANS[b].n} roast slower.`}});
-  const used=bridges.map((b,i)=>i).filter(i=>geo.some(g=>g&&g.N.includes(bridges[i].mids[1])));
+  const used=bridges.map((b,i)=>i).filter(i=>bridges[i].name&&geo.some(g=>g&&bridges[i].mids.some(m=>g.N.includes(m))));
   if(S.month>=5&&used.length)o.push(()=>({k:'bridge',b:pick(used),d:36,m:''}));
   if(!o.length)return;const e=pick(o)();e.end=S.t+e.d;
   if(e.k=='bridge'){const b=bridges[e.b];e.m=`${b.name} is closed. Routes go around.`;setShut(e.b,1)}
@@ -155,7 +168,7 @@ function endEvent(){const e=S.ev;S.ev=null;if(e.k=='bridge')setShut(e.b,0);S.evT
 /* la tostaduría a la que más se le pide por cada tambor */
 const busiest=()=>{const d=S.homes.map(()=>0);S.routes.forEach(r=>{if(r.on)for(const i of r.stops)d[r.home]+=demand(S.shops[i])});let b=0,m=-1;S.homes.forEach((h,i)=>{const v=h.drums>3?-1:d[i]/brewOf(h).rate;if(v>m){m=v;b=i}});return b};
 const CARDS={
- van:{n:'Two vans',d:'They join the routes that need them most.',w:4,ok:()=>1,go(){S.vanMax+=2}},
+ van:{n:'Two vans',d:'They join the routes that need them most.',w:4,ok:()=>S.vanMax<vanRoom(),go(){S.vanMax+=2}},
  route:{n:'New route',d:'One more colour to draw, with its own van.',w:3.4,ok:()=>S.routeMax<7,go(){S.routeMax++;S.vanMax++}},
  drum:{n:'Another drum',d:'Your busiest roastery makes more coffee.',w:3.4,ok:()=>S.homes.some(h=>h.drums<4),go(){S.homes[busiest()].drums++}},
  cap:{n:'Bigger crates',d:'Every van carries two more crates.',w:2.4,ok:()=>S.up.cap<4,go(){S.up.cap++}},
@@ -164,20 +177,23 @@ const CARDS={
  shelf:{n:'Deep shelves',d:'Every café stores three more crates.',w:1.8,ok:()=>S.up.shelf<3&&S.month>1,go(){S.up.shelf++}},
  home:{n:'New roastery',d:'Opens across town with its own brew and a new route.',w:3,ok:()=>S.homes.length<5&&S.month>=3,go(){let bv=-1,bh;for(const h of HOMES){if(S.homes.some(k=>k.x==h[0]&&k.y==h[1]))continue;let v=0;for(const s of S.shops)if(!s.lost){const d=Math.hypot(s.cx-h[0],s.cy-h[1]);if(d<Math.min(...S.homes.map(k=>Math.hypot(s.cx-k.x,s.cy-k.y))))v++}if(v>bv){bv=v;bh=h}}
    S.homes.push(mkHome(bh));S.routeMax=Math.min(7,S.routeMax+1);S.vanMax++;emit('home',S.homes.length-1)}},
+ hub:{n:'Bike hub',d:'Pick a café. Its bikes supply its neighbours, and its route can run one more van.',w:4,ok:()=>CT.gad=='hub'&&S.shops.filter(s=>s.hub&&!s.lost).length<6&&S.shops.some(s=>s.open&&!s.lost&&!s.hub),go(){S.place='hub'}},
  back:{n:'Win one back',d:'Titan gives up one of your cafés.',w:2.6,ok:()=>S.lost>0,go(){const s=S.shops.filter(s=>s.lost).pop();s.lost=false;s.a=0;s.open=true;s.num=5;S.lost--;emit('shop',S.shops.indexOf(s))}}};
 /* si a alguna tostaduría ya no le alcanza, el barco siempre ofrece otro tambor */
-const shortage=()=>S.homes.some((h,i)=>h.drums<4&&S.routes.reduce((a,r)=>a+(r.on&&r.home==i?r.stops.reduce((t,k)=>t+demand(S.shops[k])/dayMul(),0):0),0)>brewOf(h).rate*.72);
+const shortage=()=>S.homes.some((h,i)=>h.drums<4&&S.routes.reduce((a,r)=>a+(r.on&&r.home==i?r.stops.reduce((t,k)=>t+pull(k)*demand(S.shops[k])/S.shops[k].r/dayMul(),0):0),0)>brewOf(h).rate*.72);
 function deal(){const o=Object.keys(CARDS).filter(k=>CARDS[k].ok()),r=[];
   const take=l=>{let t=l.reduce((a,k)=>a+CARDS[k].w,0)*Math.random();for(const k of l){t-=CARDS[k].w;if(t<=0)return k}return l[0]};
-  if([3,6,9,14].includes(S.month)&&o.includes('home'))r.push('home');if(shortage()&&o.includes('drum'))r.push('drum');if(!r.length&&Math.random()<.6)r.push(take(['van','route'].filter(k=>o.includes(k))));
-  while(r.length<2)r.push(take(o.filter(k=>!r.includes(k))));if(Math.random()<.5)r.reverse();return r}
-function choose(k){CARDS[k].go();S.cards=null;fillVans();emit('vans')}
+  if([3,6,9,14].includes(S.month)&&o.includes('home'))r.push('home');if(r.length<2&&shortage()&&o.includes('drum'))r.push('drum');const vr=['van','route'].filter(k=>o.includes(k));if(!r.length&&vr.length&&Math.random()<.6)r.push(take(vr));
+  while(r.length<2&&r.length<o.length)r.push(take(o.filter(k=>!r.includes(k))));if(Math.random()<.5)r.reverse();return r}
+/* Amsterdam regala un hub cada cuatro meses; se coloca al cerrar el barco */
+const gift=()=>{if(S.gift&&CARDS.hub.ok()){S.place='hub'}S.gift=0};
+function choose(k){CARDS[k].go();S.cards=null;gift();fillVans();emit('vans')}
 function market(){const o=BEANS.map((b,i)=>i).filter(i=>!S.beans.includes(i)),max=S.month<3?4:5,l=o.filter(i=>BEANS[i].q<=max),r=[];while(r.length<3&&l.length)r.push(l.splice(Math.random()*l.length|0,1)[0]);return r.length==3?r:null}
-function buy(l){S.beans.push(...l);S.market=null;for(const h of S.homes)h.fresh=1;emit('beans')}
-function newMonth(){S.month++;S.vanMax++;fillVans();if(S.month%3==1&&S.month>1)S.market=market();if(!S.market)S.cards=deal();emit('month')}
+function buy(l){S.beans.push(...l);S.market=null;gift();for(const h of S.homes)h.fresh=1;emit('beans')}
+function newMonth(){S.month++;if(CT.gad=='hub'&&S.month%4==1)S.gift=1;if(S.vanMax<vanRoom())S.vanMax++;fillVans();if(S.month%3==1&&S.month>1)S.market=market();if(!S.market)S.cards=deal();emit('month')}
 
 /* --- reloj --- */
-function step(dt){if(S.over||S.cards||S.market)return;S.t+=dt;S.mt+=dt;
+function step(dt){if(S.over||S.cards||S.market||S.place)return;S.t+=dt;S.mt+=dt;
   for(const h of S.homes)h.stock=Math.min(stockCap(h),h.stock+homeRate(h)*dt);
   for(let i=0;i<S.shops.length;i++){const s=S.shops[i];if(s.lost)continue;
     if(!s.open){if(S.first){s.a+=dt/patience(s);if(s.a>=1){loseShop(i);if(S.over)return}}continue}
@@ -185,8 +201,9 @@ function step(dt){if(S.over||S.cards||S.market)return;S.t+=dt;S.mt+=dt;
       if((s.z||0)<2&&(s.g=(s.g||0)+dt)>=GROW[s.z||0]){s.z=(s.z||0)+1;emit('grow',i)}}
     if(s.num<=0){s.num=0;s.a+=dt/pt;if(s.a>=1){loseShop(i);if(S.over)return}}else if(s.a>0)s.a=Math.max(0,s.a-dt/(pt*.5))}
   for(const v of S.vans)vanStep(v,dt);
+  if(CT.gad=='hub')bikesStep(dt);
   if(S.first||!S.shops.length){S.spawnT-=dt;if(S.spawnT<=0){spawn();const n=S.shops.length;S.spawnT=(n<4?20+n*9:spawnGap())*(.8+Math.random()*.4)}}
   if(S.mk>0&&(S.mk-=dt)<=0){S.mk=0;S.market=market();if(S.market){emit('month');return}}
   if(S.first){if(S.ev){if(S.t>=S.ev.end)endEvent()}else if(S.month>=3){S.evT-=dt;if(S.evT<=0)startEvent()}}else S.mt=Math.min(S.mt,3);
   if(S.mt>=MONTH){S.mt-=MONTH;newMonth()}}
-function restore(o){S=o;shut.fill(0);flushPaths();if(S.ev&&S.ev.k=='bridge')for(const m of bridges[S.ev.b].mids)shut[m]=1;geo=[];for(let r=0;r<S.routes.length;r++)buildGeo(r)}
+function restore(o){loadCity(o.city||'lon');S=o;S.city=CT.id;S.bikes=S.bikes||[];shut.fill(0);flushPaths();if(S.ev&&S.ev.k=='bridge')for(const m of bridges[S.ev.b].mids)shut[m]=1;geo=[];for(let r=0;r<S.routes.length;r++)buildGeo(r)}

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Last Cup</title>
-<meta name="description" content="A quiet coffee route game set in London. Draw routes, blend beans, keep the cafés open.">
+<meta name="description" content="A quiet coffee route game set in real cities. Draw routes, blend beans, keep the cafés open.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Last Cup"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#e3ddcf">
 <style>
-:root{color-scheme:light;--ink:#2e2823;--paper:#fbf9f4;--soft:#6d6357;--line:#ddd6c6;--red:#cf4a38;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+:root{color-scheme:light;--ink:#2e2823;--paper:#fbf9f4;--soft:#6d6357;--line:#ddd6c6;--tint:#f0eade;--red:#cf4a38;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:#e3ddcf;color:var(--ink);font:500 16px/1.35 "Avenir Next",Avenir,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
@@ -20,6 +20,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600;line-height:1.1}
 /* arriba: ciudad y mes sin caja; reloj y menú */
 #top{position:fixed;top:calc(12px + var(--st));left:calc(18px + var(--sl));right:calc(12px + var(--sr));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:2;transition:color .6s}
 #top h1{font-size:23px;letter-spacing:.2em;font-weight:500}
+#top h1.long{font-size:19px;letter-spacing:.1em;line-height:25px}
 #top p{font-size:14px;color:var(--soft);margin-top:3px;transition:color .6s}
 .night #top h1,.night #top p{color:#fff}
 #when::after{content:" · "}
@@ -60,20 +61,34 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600;line-height:1.1}
 #roast button.on{transform:scale(1.08,1.22);border-radius:9px;box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink);z-index:1}
 #wish{display:grid;grid-template-columns:repeat(7,1fr);font-size:14px;color:var(--soft);height:20px;margin-top:12px}#wish span{display:flex;justify-content:center;align-items:center;gap:4px}#wish svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
 #done{grid-area:done;min-height:52px;border-radius:26px;font-size:17px}
-/* pantallas encima del mapa */
-.ov{position:fixed;inset:0;display:none;z-index:7;background:rgba(227,221,207,.95);place-items:center;padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(20px + var(--sb)) calc(20px + var(--sl));overflow:auto}.ov.on{display:grid;animation:fade .2s}
-.box{width:min(620px,100%)}.box h2{font-size:30px;margin-bottom:5px}.box>p{color:var(--soft);margin-bottom:18px}
+/* pantallas: paneles que suben desde abajo, como en una app */
+.ov{position:fixed;inset:0;display:none;z-index:7;background:rgba(46,40,35,.38);align-items:flex-end;justify-content:center}.ov.on{display:flex;animation:fade .2s}
+.box{width:100%;max-width:640px;max-height:calc(100% - 24px - var(--st));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--paper);border-radius:28px 28px 0 0;padding:26px calc(20px + var(--sr)) calc(20px + var(--sb)) calc(20px + var(--sl));animation:rise .28s cubic-bezier(.2,.8,.25,1)}@keyframes rise{from{transform:translateY(60%)}}
+.box h2{font-size:27px;margin-bottom:5px}.box>p{color:var(--soft);margin-bottom:18px}.box .btn{min-height:54px;border-radius:27px;font-size:17px}.wide{width:100%}
+.btn:active,.list button:active,#cards button:active,#mark button:active,#spd button:active,.pill:active{transform:scale(.97)}.btn,.list button,#cards button,#mark button,.pill{transition:transform .12s}
 #cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#cards button{background:var(--paper);border-radius:20px;padding:20px 18px 22px;display:flex;flex-direction:column;gap:7px;box-shadow:0 2px 10px rgba(70,58,40,.12)}#cards svg{width:44px;height:44px;fill:var(--ink);margin-bottom:12px}#cards h3{font-size:19px}#cards p{font-size:15px;color:var(--soft)}
+#cards button{background:var(--tint);border-radius:22px;padding:20px 18px 22px;display:flex;flex-direction:column;gap:7px}#cards svg{width:44px;height:44px;fill:var(--ink);margin-bottom:12px}#cards h3{font-size:19px}#cards p{font-size:15px;color:var(--soft)}
 #mark{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
-#mark button{background:var(--paper);border-radius:18px;padding:20px 18px 16px;box-shadow:0 2px 10px rgba(70,58,40,.12);display:flex;flex-direction:column;gap:8px;overflow:hidden;transition:opacity .15s}#mark h3{font-size:20px;overflow-wrap:anywhere}#mark .dot{background:var(--k);margin-right:8px}#mark small{font-size:14px;color:var(--soft)}#mark p{font-size:14px;color:var(--soft)}#mark p b{color:var(--ink);font-weight:600}
-#mark button.on{outline:3px solid var(--ink)}#mark button.off{opacity:.45}#market .btn{width:100%;min-height:52px}#market .btn:disabled{opacity:1;background:#d3cab8;color:var(--soft)}
-#start{background:linear-gradient(rgba(227,221,207,.8),rgba(227,221,207,.62));text-align:center}#start h2{font-size:clamp(46px,13vw,84px);font-weight:500;letter-spacing:.06em}#start p{color:var(--soft);margin:12px auto 30px;max-width:22em}#start .row{flex-direction:column}#start .btn{width:210px;min-height:52px;font-size:17px}#start .btn:not(.p){background:var(--paper)}#start #off,#start #best{font-size:14px;margin:18px 0 0;min-height:1.35em}#start #off{margin-top:4px}
-#over dl{display:flex;gap:36px;margin:20px 0 26px}#over dt{font-size:15px;color:var(--soft)}#over dd{margin:0;font-weight:500;font-size:44px;line-height:1.1}#over dl div{display:flex;flex-direction:column-reverse}
-#menu ul{margin:14px 0 24px;padding:0;list-style:none}#menu li{display:flex;gap:14px;align-items:center;margin:13px 0}#menu li svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}#menu .btn:not(.p){background:var(--paper)}
+#mark button{background:var(--tint);border-radius:20px;padding:20px 18px 16px;display:flex;flex-direction:column;gap:8px;overflow:hidden;transition:opacity .15s}#mark h3{font-size:20px;overflow-wrap:anywhere}#mark .dot{background:var(--k);margin-right:8px}#mark small{font-size:14px;color:var(--soft)}#mark p{font-size:14px;color:var(--soft)}#mark p b{color:var(--ink);font-weight:600}
+#mark button.on{box-shadow:inset 0 0 0 3px var(--ink)}#mark button.off{opacity:.45}#market .btn:disabled{opacity:1;background:#e2dac9;color:var(--soft)}
+/* inicio: la ciudad se ve completa y el panel trae lo necesario para jugarla */
+#start{background:none;flex-direction:column;align-items:stretch;justify-content:space-between;touch-action:pan-y}
+#start header{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + var(--st)) calc(14px + var(--sr)) 40px calc(20px + var(--sl));background:linear-gradient(rgba(227,221,207,.96) 45%,rgba(227,221,207,0))}#start h1{font-size:22px;letter-spacing:.2em;font-weight:500}
+#gear svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#gear{width:44px;justify-content:center}
+#home{align-self:center;max-width:none;display:flex;flex-direction:column}#home>*{width:100%;max-width:560px;margin-inline:auto}
+#pick{display:flex;align-items:center;gap:6px}#pick h2{flex:1;font-size:clamp(34px,10vw,48px);margin:0;font-weight:600}#pick button{width:46px;height:46px;border-radius:50%;background:var(--tint);flex:none;display:grid;place-items:center}#pick button:disabled{opacity:.35}#pick svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#cL{display:flex;gap:5px;align-items:center;margin-top:9px!important;font-size:14px;color:var(--soft)}#cL i{width:8px;height:11px;border-radius:50%;transform:rotate(18deg);background:#d8d0bf}#cL i.f{background:var(--ink)}#best{margin-left:auto}
+#cT{margin:14px auto 20px;min-height:2.7em;color:var(--soft)}#lock{background:var(--tint);border-radius:20px;padding:8px 18px 11px;font-size:15px;height:54px}#lock:empty{display:none}#lock i{display:block;height:7px;border-radius:4px;background:#d8d0bf;margin-top:7px;overflow:hidden}#lock i::after{content:"";display:block;height:100%;width:var(--p);background:var(--ink);border-radius:4px}
+#home .row{flex-wrap:nowrap}#home .row .btn{flex:1}#home .btn:not(.p),.box .btn:not(.p){background:var(--tint)}
+/* listas de ajustes y récords */
+.list{list-style:none;margin:16px 0 18px;padding:0;background:var(--tint);border-radius:22px;overflow:hidden}.list li+li{box-shadow:inset 18px 1px 0 -17px transparent,0 -1px 0 #e0d8c7}.list button,.list div{width:100%;min-height:56px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px}.list span{color:var(--soft);font-size:15px}.list .chev::after{content:"";width:9px;height:9px;border:solid var(--soft);border-width:2px 2px 0 0;transform:rotate(45deg);flex:none}
+.sw{width:52px;height:32px;border-radius:16px;background:#d3cab8;flex:none;position:relative;transition:background .2s}.sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}[aria-checked=true] .sw{background:#3f8a63}[aria-checked=true] .sw::after{transform:translateX(20px)}
+.how{margin:16px 0 20px;padding:0;list-style:none}.how li{display:flex;gap:16px;align-items:center;margin:15px 0}.how svg{width:28px;height:28px;flex:none;fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#off{font-size:14px;color:var(--soft);text-align:center;margin:0;min-height:1.35em}.box>#off{margin:14px 0 0}
+#over dl{display:flex;gap:36px;margin:16px 0 24px}#over dt{font-size:15px;color:var(--soft)}#over dd{margin:0;font-weight:500;font-size:44px;line-height:1.1}#over dl div{display:flex;flex-direction:column-reverse}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 body.idle #top,body.idle #zh,body:has(.ov.on) :is(#top,#zh,#sheet,#note){visibility:hidden}
 @media(max-width:560px){#mark{grid-template-columns:1fr;gap:10px}#mark button{display:grid;grid-template-columns:1fr auto;padding:16px;gap:4px 10px;align-items:start}#mark p{grid-column:1/-1}#mark h3{display:inline;margin-right:7px}#spd button{width:38px}}
-@media(max-height:500px){#bench{grid-template:"head head stats" auto "jar beans roasting" minmax(0,1fr) "jar beans done" auto/104px minmax(220px,1fr) minmax(260px,1fr);gap:8px 22px}#bhead{min-height:0}#tabs{margin-bottom:5px}#tabs button{padding:6px 12px}#bname{font-size:25px}#jar,#beans{margin-top:0}#roasting{align-self:center}#note{top:calc(66px + var(--st))}.box{width:min(760px,100%)}.box h2{font-size:25px}.box>p{margin-bottom:10px}#cards button{padding:14px 16px}#cards svg{width:32px;height:32px;margin-bottom:4px}#mark button{padding:16px 14px 11px;gap:4px}#mark{margin-bottom:10px}#start h2{font-size:52px}#start p{margin:6px auto 16px}#start .row{flex-direction:row;justify-content:center}#menu ul{margin:6px 0 12px}#menu li{margin:7px 0}#over dl{margin:10px 0 14px}}
+@media(max-height:500px){#bench{grid-template:"head head stats" auto "jar beans roasting" minmax(0,1fr) "jar beans done" auto/104px minmax(220px,1fr) minmax(260px,1fr);gap:8px 22px}#bhead{min-height:0}#tabs{margin-bottom:5px}#tabs button{padding:6px 12px}#bname{font-size:25px}#jar,#beans{margin-top:0}#roasting{align-self:center}#note{top:calc(66px + var(--st))}.ov{align-items:center}.box{max-width:720px;max-height:calc(100% - 20px);border-radius:26px;padding:16px 20px}.box h2{font-size:23px}.box>p{margin-bottom:10px}#cards button{padding:14px 16px}#cards svg{width:32px;height:32px;margin-bottom:4px}#mark button{padding:13px 14px 11px;gap:4px}#mark{margin-bottom:10px}#start{align-items:stretch}#start header{background:none;padding-bottom:0}#start #home{position:absolute;right:calc(12px + var(--sr));bottom:12px;top:12px;width:min(380px,48%);max-height:none;border-radius:26px;justify-content:center}#gear{margin-right:calc(min(380px,48vw) + 8px)}#pick h2{font-size:34px}#cT{margin:8px auto 12px}.list{margin:8px 0 10px}.list button,.list div{min-height:46px;padding:7px 16px}.how{margin:6px 0 10px;display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.how li{margin:8px 0;font-size:15px}#over dl{margin:8px 0 12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body class="idle">
@@ -93,15 +108,19 @@ body.idle #top,body.idle #zh,body:has(.ov.on) :is(#top,#zh,#sheet,#note){visibil
   <button class="btn p" id="done">Done</button>
 </section>
 
-<div class="ov" id="start"><div><h2>LAST CUP</h2><p>Keep London in coffee. Lose three cafés and the Titan chain takes the city.</p><div class="row"><button class="btn p" id="goNew">Play</button><button class="btn" id="goOn">Continue</button></div><p id="best"></p><p id="off"></p></div></div>
+<div class="ov" id="start"><header><h1>LAST CUP</h1><button class="pill" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></svg></button></header>
+<div class="box" id="home"><div id="pick"><h2 id="cN" aria-live="polite">London</h2><button id="pv" aria-label="Previous city"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="nx" aria-label="Next city"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="cL"></div><p id="cT"></p><div id="lock"></div><div class="row"><button class="btn" id="goNew">New game</button><button class="btn p" id="goOn">Continue</button></div></div></div>
 <div class="ov" id="deal"><div class="box"><h2 id="dealT"></h2><p>Choose one. The other sails away.</p><div id="cards"></div></div></div>
-<div class="ov" id="market"><div class="box"><h2 id="markT"></h2><p>Two stay, one goes back on the boat.</p><div id="mark"></div><button class="btn p" id="takeB"></button></div></div>
-<div class="ov" id="over"><div class="box"><h2>Titan took London</h2><p id="overP"></p><dl><div><dt>cups served</dt><dd id="oC"></dd></div><div><dt>months</dt><dd id="oM"></dd></div></dl><button class="btn p" id="again">Play again</button></div></div>
-<div class="ov" id="menu"><div class="box"><h2>Paused</h2><ul>
+<div class="ov" id="market"><div class="box"><h2 id="markT"></h2><p>Two stay, one goes back on the boat.</p><div id="mark"></div><button class="btn p wide" id="takeB"></button></div></div>
+<div class="ov" id="over"><div class="box"><h2 id="overT"></h2><p id="overP"></p><dl><div><dt>cups served</dt><dd id="oC"></dd></div><div><dt>months</dt><dd id="oM"></dd></div></dl><div class="two"><button class="btn" id="oCit">Cities</button><button class="btn p" id="again">Play again</button></div></div></div>
+<div class="ov" id="menu"><div class="box"><h2 id="mT">Paused</h2>
+<ul class="list"><li><button id="mSnd" role="switch">Sound<i class="sw"></i></button></li><li><button class="chev" id="mHow">How to play</button></li><li><button class="chev" id="mRec">Records</button></li><li class="ing"><button class="chev" id="mCit">Cities</button></li><li class="ing"><button id="mNew"></button></li></ul>
+<button class="btn p wide" id="mGo"></button><p id="off"></p></div></div>
+<div class="ov" id="how"><div class="box"><h2>How to play</h2><ul class="how">
 <li><svg viewBox="0 0 24 24"><path d="M4 19h8V6h8"/><circle cx="4" cy="19" r="1.500"/></svg>Drag from the roastery to a café. Pull a line to add a stop.</li>
 <li><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 .1 0zM12 8v5l3 2"/></svg>Coffee goes stale on long routes.</li>
 <li><svg viewBox="0 0 24 24"><path d="M3 20V10l6 4v-4l6 4V5h5v15z"/></svg>Tap a roastery to change its blend and roast.</li>
-<li><svg viewBox="0 0 24 24"><path d="M5 5l3.500 3.500L5 12 1.500 8.500zM15 6.500l5 2.900v5.700l-5 2.900-5-2.900V9.400z"/></svg>Kiosks take any roast. Tasting rooms want fine beans.</li></ul>
-<div class="row"><button class="btn p" id="mGo">Resume</button><button class="btn" id="mSnd"></button><button class="btn" id="mNew"></button></div></div></div>
+<li><svg viewBox="0 0 24 24"><path d="M5 5l3.500 3.500L5 12 1.500 8.500zM15 6.500l5 2.900v5.700l-5 2.900-5-2.900V9.400z"/></svg>Kiosks take any roast. Tasting rooms want fine beans.</li><li id="hHub"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8H8"/></svg>In Amsterdam a bike hub shares its coffee with the cafés around it.</li></ul><button class="btn p wide" data-back>Done</button></div></div>
+<div class="ov" id="rec"><div class="box"><h2>Records</h2><ul class="list" id="recL"></ul><button class="btn p wide" data-back>Done</button></div></div>
 <script src="city.js"></script><script src="sim.js"></script><script src="view.js"></script>
 </body></html>
