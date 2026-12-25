@@ -238,10 +238,10 @@ function openBench(i){closeSheet();draft=null;press=null;bench=i;S.homes[i].fres
   const w=[[],[],[],[],[],[],[]];for(const s of mine(i))if(s.k)w[TASTE[s.w].r].push(s.k);
   $('wish').innerHTML=w.map(l=>`<span>${l.length?symI(l.includes(2)?2:1)+l.length:''}</span>`).join('');
   $('bench').className='on';benchLayers();benchLive()}
-function benchLayers(){const h=S.homes[bench];$('jar').innerHTML=h.mix.map((m,i)=>`<div class="lay" data-l="${i}" style="background-color:${BEANS[m[0]].k}"></div>`).join('')+h.mix.slice(1).map((m,i)=>`<button class="grip" data-g="${i}" aria-label="Drag to change the blend"></button>`).join('');
+function benchLayers(){const h=S.homes[bench];$('jar').innerHTML=h.mix.map((m,i)=>`<div class="lay" data-b="${m[0]}" data-l="${i}" style="background-color:${BEANS[m[0]].k};--d:${(h.mix.length-1-i)*.09}s"><i></i></div>`).join('')+h.mix.slice(1).map((m,i)=>`<button class="grip" data-g="${i}" aria-label="Drag to change the blend"></button>`).join('');
   $('labs').innerHTML=h.mix.map(m=>`<div><b>${BEANS[m[0]].n}</b><small>${trait(BEANS[m[0]].t)}${TRAIT[BEANS[m[0]].t].n}</small><em></em></div>`).join('');
   for(const b of $('beans').children){const on=h.mix.some(m=>m[0]==+b.dataset.b);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
-function benchLive(){const h=S.homes[bench],b=brewOf(h),l=mine(bench),c=cup(h),n=l.filter(s=>fit(c,s)>=.8).length;let y=0;
+function benchLive(){const h=S.homes[bench],b=brewOf(h),l=mine(bench),c=cup(h),n=l.filter(s=>fit(c,s)>=.8).length;let y=0;$('jar').style.setProperty('--r',ROAST[h.roast]);
   $('bname').textContent=brewName(h);
   h.mix.forEach((m,i)=>{const e=$('jar').querySelector(`[data-l="${i}"]`);e.style.top=y+'%';e.style.height=m[1]+'%';y+=m[1];const q=$('jar').querySelector(`[data-g="${i}"]`);if(q)q.style.top=y+'%'});
   if(memo.house!=h.roast+'|'+bench){memo.house=h.roast+'|'+bench;$('bhouse').innerHTML=houseI(h.roast)}const tb=$('tabs').children[bench];if(tb)tb.firstChild.style.background=ROAST[h.roast];
@@ -254,12 +254,20 @@ function benchLive(){const h=S.homes[bench],b=brewOf(h),l=mine(bench),c=cup(h),n
     h.mix.forEach((m,i)=>{const e=$('labs').children[i];e.style.top=c[i]+'px';e.lastChild.textContent=m[1]+'%'})}}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)openBench(+b.dataset.h)};
 $('beans').onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=S.homes[bench],i=+b.dataset.b,had=h.mix.some(m=>m[0]==i);
-  if(!(had?dropBean:addBean)(h,i))tip(had?(h.mix.length<2?'A blend needs at least one bean':'The other beans cannot fill the jar'):'Four beans at most');else{benchLayers();benchLive();note(PENTA[i%8],.045,.25)}};
+  if(!(had?dropBean:addBean)(h,i))tip(had?(h.mix.length<2?'A blend needs at least one bean':'The other beans cannot fill the jar'):'Four beans at most');else{if(!had)h.mix.unshift(h.mix.splice(h.mix.findIndex(m=>m[0]==i),1)[0]);refill(h,had?-1:i);note(PENTA[i%8],.045,.25)}};
+/* el frasco se reacomoda desde donde estaba; un grano nuevo cae por la boca y empuja a los demás */
+let mvT=0;function refill(h,b){const J=$('jar'),was={};[...J.querySelectorAll('.lay')].forEach(e=>was[e.dataset.b]=[e.offsetTop,e.offsetHeight]);J.classList.remove('mv');benchLayers();benchLive();if(calm)return;
+  const L=[...J.querySelectorAll('.lay')],to=L.map(e=>[e.style.top,e.style.height]),nu=b<0?null:L[0];L.forEach(e=>{const o=was[e.dataset.b];if(!o||e==nu)return;e.style.top=o[0]+'px';e.style.height=o[1]+'px'});J.offsetHeight;J.classList.add('mv');L.forEach((e,i)=>{e.style.top=to[i][0];e.style.height=to[i][1]});
+  clearTimeout(mvT);mvT=setTimeout(()=>J.classList.remove('mv'),nu?760:300);if(!nu)return;
+  const H=J.clientHeight*h.mix[0][1]/100,N=14;nu.animate([{clipPath:'inset(100% 0 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:420,delay:300,easing:'linear',fill:'backwards'});
+  for(let k=0;k<N;k++){const e=document.createElement('div'),a=k*83%180-90;e.className='fall';e.innerHTML=beanI(ROAST[h.roast]);e.style.left=10+k*37%70+'%';J.append(e);e.animate([{transform:`translateY(0) rotate(${a}deg)`},{transform:`translateY(${34+H*(1-k/N)-8}px) rotate(${a+110}deg)`}],{duration:210,delay:120+k*30,easing:'cubic-bezier(.5,0,.9,.7)',fill:'both'}).onfinish=()=>e.remove()}}
+/* al cambiar el tueste los granos dan un brinco corto */
+const hop=()=>{if(calm)return;for(const e of $('jar').querySelectorAll('.lay i')){e.getAnimations().forEach(a=>a.transitionProperty||a.cancel());e.animate([{transform:'none'},{transform:'translateY(-6px)'},{transform:'translateY(2px)'},{transform:'none'}],{duration:320,easing:'ease-out'})}};
 /* tueste y frontera de la mezcla: el dedo puede deslizar */
-let rd=false,gd=-1;const roastAt=x=>{const r=$('roast').getBoundingClientRect(),v=clamp(Math.floor((x-r.left)/r.width*7),0,6),h=S.homes[bench];if(v!=h.roast){h.roast=v;benchLive();note(PENTA[v],.045,.2)}};
+let rd=false,gd=-1;const roastAt=x=>{const r=$('roast').getBoundingClientRect(),v=clamp(Math.floor((x-r.left)/r.width*7),0,6),h=S.homes[bench];if(v!=h.roast){h.roast=v;benchLive();hop();note(PENTA[v],.045,.2)}};
 $('roast').onpointerdown=e=>{rd=true;$('roast').setPointerCapture?.(e.pointerId);roastAt(e.clientX)};$('roast').onpointermove=e=>{if(rd)roastAt(e.clientX)};$('roast').onpointerup=$('roast').onpointercancel=()=>rd=false;
-$('roast').onclick=e=>{const b=e.target.closest('button');if(b&&e.detail==0){S.homes[bench].roast=+b.dataset.r;benchLive()}};
-$('jar').onpointerdown=e=>{const m=S.homes[bench].mix;if(m.length<2)return;const r=$('jar').getBoundingClientRect(),v=(e.clientY-r.top)/r.height*100;let y=0,b=1e9;m.slice(0,-1).forEach((q,i)=>{y+=q[1];if(Math.abs(y-v)<b){b=Math.abs(y-v);gd=i}});$('jar').setPointerCapture(e.pointerId)};
+$('roast').onclick=e=>{const b=e.target.closest('button');if(b&&e.detail==0){S.homes[bench].roast=+b.dataset.r;benchLive();hop()}};
+$('jar').onpointerdown=e=>{const m=S.homes[bench].mix;if(m.length<2)return;$('jar').classList.remove('mv');const r=$('jar').getBoundingClientRect(),v=(e.clientY-r.top)/r.height*100;let y=0,b=1e9;m.slice(0,-1).forEach((q,i)=>{y+=q[1];if(Math.abs(y-v)<b){b=Math.abs(y-v);gd=i}});$('jar').setPointerCapture(e.pointerId)};
 $('jar').onpointermove=e=>{if(gd<0)return;const h=S.homes[bench],r=$('jar').getBoundingClientRect(),v=(e.clientY-r.top)/r.height*100-h.mix.slice(0,gd).reduce((a,m)=>a+m[1],0),o=h.mix[gd][1];slide(h,gd,v);if(h.mix[gd][1]!=o)benchLive()};
 $('jar').onpointerup=$('jar').onpointercancel=()=>gd=-1;
 $('done').onclick=()=>{bench=-1;gd=-1;rd=false;$('bench').className='';/* lo ya entregado no cambia; el globo se quita si el nuevo brew sí gusta */
