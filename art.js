@@ -42,6 +42,11 @@ const symI=(k,c='none')=>svg('0 0 16 16',['<path d="M8 1l7 7-7 7-7-7z"/>','<circ
 /* --- la tostaduría: techo de sierra, chimenea y una ventana redonda por donde se ve el tueste --- */
 const HOUSE=[['M20-46h11v24H20z','#2e2823'],['M-36-12h72v46q0 7-7 7h-58q-7 0-7-7z','#b9694c'],['M22-12h14v46q0 7-7 7h-9q4-26 2-53z','rgba(46,40,35,.16)'],['M-41-9v-23q0-3 2.600-1.500L-14-19v-13q0-3 2.600-1.500L13-19v-13q0-3 2.600-1.500L41-18v9z','#2e2823']];
 const WIN=[0,14,20];
+/* la Blend House: silos a la orilla del río; comparte trazos y colores con la tostaduría */
+const MILL=[['M-40-30q0-7 13-7t13 7v64h-26z','#5b7a83'],['M-14-20q0-7 13-7t13 7v54h-26z','#6d8d96'],['M12-6h28v40h-28z','#cf9a50'],['M8-6l18-15 18 15z','#2e2823'],['M-44 34h88v7h-88z','#2e2823'],['M20 12h12v22h-12z','rgba(46,40,35,.75)'],['M-34-14h14M-34 2h14M-34 18h14M-8-4h14M-8 12h14','']];
+const millI=()=>svg('-46 -50 92 96',MILL.map(([d,f])=>f?`<path d="${d}" fill="${f}"/>`:`<path d="${d}" stroke="#fff" stroke-opacity=".45" stroke-width="2.600" stroke-linecap="round"/>`).join(''),'house');
+/* un blend en chiquito: el frasco con sus capas */
+const jarI=B=>{let y=8;return svg('0 0 26 34',`<path d="M7 1h12v4H7z" fill="#2e2823"/>`+B.mix.map(([b,p])=>{const h=p*.24,r=`<rect x="3" y="${y}" width="20" height="${h+.3}" fill="${BEANS[b].k}"/>`;y+=h;return r}).join('')+'<rect x="2.500" y="7.500" width="21" height="25" rx="5" fill="none" stroke="#fbf9f4" stroke-width="3.500"/><rect x="3" y="7.500" width="20" height="25" rx="5" fill="none" stroke="#2e2823" stroke-width="2"/>','jr')};
 const houseI=(roast,c='')=>svg('-46 -50 92 96',HOUSE.map(([d,f])=>`<path d="${d}" fill="${f}"/>`).join('')+`<circle cx="0" cy="14" r="20" fill="${CREAM}"/><circle cx="0" cy="14" r="14.500" fill="${ROAST[roast]}"/><path d="M-5 9.500a7 7 0 0 1 9-1.500M7 13a7 7 0 0 1-3 7M-2 21.500a7 7 0 0 1-5-5.500" stroke="#fff" stroke-opacity=".6" stroke-width="2.200" fill="none" stroke-linecap="round"/>`,'house '+c);
 
 /* --- cartas del barco --- */
@@ -56,6 +61,7 @@ const ART={
  speed:road+vanI(88,34,'#d98a2b')+'<path d="M22 27h30M34 34h22M16 41h38" stroke="#2e2823" stroke-width="3.500" stroke-linecap="round"/>',
  cold:`<rect x="38" y="22" width="64" height="56" rx="9" fill="#35607f"/><path d="M38 38h64" stroke="#2e2823" stroke-opacity=".35" stroke-width="3"/><g transform="translate(70 58)" stroke="${CREAM}" stroke-width="3" stroke-linecap="round">${[0,60,120].map(a=>`<path transform="rotate(${a})" d="M0-13v26M-4-9l4 4 4-4M-4 9l4-4 4 4" fill="none"/>`).join('')}</g>`,
  shelf:`<path d="M24 46h92M24 80h92" stroke="#2e2823" stroke-width="5" stroke-linecap="round"/>${crate(32,23)}${crate(60,23,'#c99a63')}${crate(46,57,'#a06f41')}${crate(74,57)}`,
+ store:`<rect x="24" y="16" width="92" height="66" rx="9" fill="#b9694c"/><path d="M24 30h92" stroke="#2e2823" stroke-width="5"/>${crate(32,38,'#c99a63')}${crate(60,38)}${crate(88,38,'#a06f41')}<path d="M24 74h92" stroke="#2e2823" stroke-width="5" stroke-linecap="round"/>`,
  home:`<g transform="translate(70 49)">${HOUSE.map(([d,f])=>`<path d="${d}" fill="${f}"/>`).join('')}<circle cy="14" r="19" fill="${CREAM}"/><circle cy="14" r="13.500" fill="#8a5530"/></g>`,
  back:`<rect x="26" y="30" width="34" height="34" rx="8" fill="#8a849c"/><path d="M34 40h18M43 40v15" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M68 47h12m-5-6l6 6-6 6" stroke="#2e2823" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="106" cy="47" r="17" fill="${CREAM}" stroke="#2e2823" stroke-width="4"/><circle cx="106" cy="47" r="9" fill="#8a5530"/>`,
  hub:`<g fill="none" stroke="#2e2823" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"><circle cx="44" cy="60" r="17"/><circle cx="98" cy="60" r="17"/><path d="M44 60l16-26h26l12 26M60 34l12 26h-28M72 60l14-26M55 27h11M86 34l-3-11h9"/></g>${crate(20,19)}`};

@@ -1,28 +1,32 @@
 'use strict';
 /* REGLAS: todo el estado vive en S (JSON puro, se guarda y se carga tal cual).
-   Aquí no se dibuja nada. Cada tostaduría (S.homes) tiene su mezcla, su tueste y sus tazas listas;
-   cambiar un brew es escribir esos números, por eso no puede trabar el mapa. */
+   Aquí no se dibuja nada. Los blends (S.blends) se crean en la Blend House, junto al río;
+   cada tostaduría (S.homes) elige uno, su fuego, y guarda grano verde y café tostado. Cambiar un blend es
+   escribir unos números, por eso no puede trabar el mapa. La calidad va siempre de 0 a 100. */
 const ROAST=['#e2bb7c','#cf9a50','#b2773a','#8a5530','#694024','#4a2d1c','#2d1d14'], RN_=['Blonde','Light','Golden','Medium','Deep','Dark','Black'];
-const TASTE=[{r:1,n:'light'},{r:3,n:'medium'},{r:5,n:'dark'}];
-/* granos: calidad 1 a 5, y lo más que puede ocupar en una mezcla */
+/* granos: q = clase (1 a 5, decide cuánto puede ocupar), s = calidad de 0 a 100, i = su tueste ideal */
 const CAP=[0,100,100,70,45,30];
 const BEANS=[
- {n:'Cerrado',c:'Brazil',q:2,t:'hardy',k:'#c08a3e',d:'cocoa, toast'},
- {n:'Dak Lak',c:'Vietnam',q:1,t:'rich',k:'#7d5a3c',d:'walnut, molasses'},
- {n:'Chiapas',c:'Mexico',q:3,t:'quick',k:'#b5533c',d:'almond, apple'},
- {n:'Coorg',c:'India',q:3,t:'lasting',k:'#5f7f5a',d:'clove, cedar'},
- {n:'Mandheling',c:'Sumatra',q:3,t:'rich',k:'#4c5f58',d:'earth, dark cocoa'},
- {n:'Marcala',c:'Honduras',q:3,t:'hardy',k:'#c9a13b',d:'honey, pear'},
- {n:'Nariño',c:'Colombia',q:4,t:'hardy',k:'#8c4a5e',d:'panela, cherry'},
- {n:'Huehuetenango',c:'Guatemala',q:4,t:'lasting',k:'#3f7486',d:'orange, toffee'},
- {n:'Coatepec',c:'Mexico',q:4,t:'rich',k:'#94643a',d:'chocolate, plum'},
- {n:'Mbeya',c:'Tanzania',q:4,t:'quick',k:'#d07b3f',d:'blackcurrant, lime'},
- {n:'Tarrazú',c:'Costa Rica',q:4,t:'bright',k:'#6d8f4e',d:'mandarin, honey'},
- {n:'Sidama',c:'Ethiopia',q:5,t:'bright',k:'#b6728f',d:'jasmine, peach'},
- {n:'Nyeri',c:'Kenya',q:5,t:'quick',k:'#a63d3d',d:'grapefruit, blackberry'},
- {n:'Boquete',c:'Panama',q:5,t:'lasting',k:'#7a74a8',d:'bergamot, papaya'}];
-const TRAIT={hardy:{n:'Hardy',d:'Frost never touches it.'},quick:{n:'Quick',d:'Roasts faster.'},lasting:{n:'Lasting',d:'Stays fresh longer.'},rich:{n:'Rich',d:'Every cup goes further.'},bright:{n:'Bright',d:'Pleases more palates.'}};
-const KIND=[{n:'Kiosk',d:.7,cap:-2},{n:'Café',d:1,cap:0},{n:'Tasting room',d:1.1,cap:2}];
+ {n:'Cerrado',c:'Brazil',q:2,s:48,i:3,t:'hardy',k:'#c08a3e',d:'cocoa, toast'},
+ {n:'Dak Lak',c:'Vietnam',q:1,s:32,i:5,t:'rich',k:'#7d5a3c',d:'walnut, molasses'},
+ {n:'Chiapas',c:'Mexico',q:3,s:61,i:2,t:'quick',k:'#b5533c',d:'almond, apple'},
+ {n:'Coorg',c:'India',q:3,s:63,i:4,t:'lasting',k:'#5f7f5a',d:'clove, cedar'},
+ {n:'Mandheling',c:'Sumatra',q:3,s:65,i:5,t:'rich',k:'#4c5f58',d:'earth, dark cocoa'},
+ {n:'Marcala',c:'Honduras',q:3,s:60,i:3,t:'hardy',k:'#c9a13b',d:'honey, pear'},
+ {n:'Nariño',c:'Colombia',q:4,s:77,i:3,t:'hardy',k:'#8c4a5e',d:'panela, cherry'},
+ {n:'Huehuetenango',c:'Guatemala',q:4,s:79,i:2,t:'lasting',k:'#3f7486',d:'orange, toffee'},
+ {n:'Coatepec',c:'Mexico',q:4,s:75,i:4,t:'rich',k:'#94643a',d:'chocolate, plum'},
+ {n:'Mbeya',c:'Tanzania',q:4,s:76,i:2,t:'quick',k:'#d07b3f',d:'blackcurrant, lime'},
+ {n:'Tarrazú',c:'Costa Rica',q:4,s:81,i:2,t:'bright',k:'#6d8f4e',d:'mandarin, honey'},
+ {n:'Sidama',c:'Ethiopia',q:5,s:91,i:1,t:'bright',k:'#b6728f',d:'jasmine, peach'},
+ {n:'Nyeri',c:'Kenya',q:5,s:93,i:1,t:'quick',k:'#a63d3d',d:'grapefruit, blackberry'},
+ {n:'Boquete',c:'Panama',q:5,s:96,i:1,t:'lasting',k:'#7a74a8',d:'bergamot, papaya'}];
+const TRAIT={hardy:{n:'Hardy',d:'Frost never touches it.'},quick:{n:'Quick',d:'Roasts faster.'},lasting:{n:'Lasting',d:'Stays fresh longer.'},rich:{n:'Rich',d:'Every cup goes further.'},bright:{n:'Bright',d:'Forgives a wrong roast.'}};
+const KIND=[{n:'Kiosk',d:.7,cap:-2,ask:30,t:'A window on the street. Quick cups for people in a hurry.'},{n:'Café',d:1,cap:0,ask:40,t:'Tables and regulars. They notice when the coffee drops.'},{n:'Tasting room',d:1.1,cap:2,ask:56,t:'People come for the coffee itself. Only fine blends will do.'}];
+/* fuego de la tostaduría: q = puntos de calidad, r = ritmo. En Low se detiene en la marca de frescura */
+const HEAT=[{n:'Low',q:4,r:.7},{n:'Medium',q:0,r:1},{n:'High',q:-8,r:1.45}];
+/* segundos de frescura según el tueste: lo muy tostado se hace viejo antes */
+const KEEP=[5,4,2,0,-2,-4,-6];
 const RCOL=['#cf4a38','#35607f','#3f8a63','#d98a2b','#7d5a94','#2f9a9a','#b9507a'];
 const RNAME=['Red','Blue','Green','Amber','Violet','Teal','Pink'];
 const LANE=[0,7,-7,13,-13,18,-18];
@@ -34,20 +38,29 @@ const emit=(k,a)=>{if(typeof onSim=='function')onSim(k,a)};
 const pick=a=>a[Math.random()*a.length|0];
 
 /* --- tostadurías --- */
-const mkHome=([x,y])=>({x,y,d:doorOf(x,y),n:area(x,y)[0],mix:[[0,100]],roast:3,stock:5,drums:1,fresh:1});
-function newGame(id){loadCity(id||CT.id);S={v:2,city:CT.id,bikes:[],place:null,t:0,mt:0,month:0,cups:0,lost:0,over:false,homes:[mkHome(HOMES[0])],beans:[0],
-  shops:[],routes:RCOL.map(()=>({on:false,home:0,stops:[]})),routeMax:CT.start,vans:[],vanMax:CT.start,up:{cap:0,speed:0,cold:0,shelf:0},
+const mkHome=([x,y])=>({x,y,d:doorOf(x,y),n:area(x,y)[0],bl:0,heat:1,green:48,stock:6,prog:0,old:0,drums:1});
+function newGame(id){loadCity(id||CT.id);S={v:2,city:CT.id,bikes:[],place:null,t:0,mt:0,month:0,cups:0,lost:0,over:false,homes:[mkHome(HOMES[0])],blends:[{mix:[[0,100]],roast:3}],mill:null,fresh:0,beans:[0],
+  shops:[],routes:RCOL.map(()=>({on:false,home:0,stops:[]})),routeMax:CT.start,vans:[],vanMax:CT.start,up:{cap:0,speed:0,cold:0,shelf:0,store:0},
   taste:[0,1,2].map(()=>Math.random()),spawnT:.3,evT:60,ev:null,cards:null,market:null,first:0};
-  S.homes[0].fresh=0;shut.fill(0);flushPaths();geo=[];return S}
-/* lo que da una mezcla: calidad, velocidad, frescura y cuánto rinde */
-function brewOf(h){let q=0;const t={hardy:0,quick:0,lasting:0,rich:0,bright:0};for(const[b,p]of h.mix){q+=BEANS[b].q*p/100;t[BEANS[b].t]+=p/100}
-  return{q,t,roast:h.roast,peak:14+8*S.up.cold+12*t.lasting,rate:.68*h.drums*(1+.45*t.quick)*(1-.07*(q-2)),rich:1+.3*t.rich,bright:t.bright}}
-const cup=h=>{const b=brewOf(h);return{r:b.roast,q:b.q,p:b.peak,v:b.rich,b:b.bright}}; // lo que se lleva cada furgoneta
-const LIKE=[1,.86,.66,.5,.42,.38,.36];
-const roastFit=(c,s)=>s.k==0?Math.max(.85,LIKE[Math.abs(c.r-TASTE[s.w].r)]):1-(1-LIKE[Math.abs(c.r-TASTE[s.w].r)])*(1-Math.min(.8,c.b*1.4));
-const beanFit=(c,s)=>s.k==2?clamp(1-(fineNeed()-c.q)*.6,.4,1):1;
-const fineNeed=()=>Math.min(3.4,2.6+S.month*.06);
-const fit=(c,s)=>roastFit(c,s)*beanFit(c,s);
+  shut.fill(0);flushPaths();geo=[];S.mill=millSpot();return S}
+/* la Blend House: la cuadra libre a la orilla del agua más cercana a la primera tostaduría */
+function millSpot(){const h=HOMES[0];let b=null,m=1e9;for(let y=3;y<GH-3;y++)for(let x=3;x<GW-3;x++){if(cell[ci(x,y)]!='lot'||bank(x*C+50,y*C+50)>125)continue;const d=Math.hypot(x-h[0],y-h[1]);
+    if(d>=m||Math.hypot(x-CT.first[0],y-CT.first[1])<2.9||HOMES.some(k=>Math.hypot(k[0]-x,k[1]-y)<2)||S.shops.some(s=>Math.hypot(s.cx-x,s.cy-y)<1.9))continue;const o=doorOf(x,y);if(o<0||!path(o,S.homes[0].d))continue;m=d;b=[x,y,o]}return b}
+/* lo que da un blend por sí solo: calidad, tueste ideal, frescura y ritmo */
+function blendOf(B){let s=0,i=0;const t={hardy:0,quick:0,lasting:0,rich:0,bright:0};for(const[b,p]of B.mix){s+=BEANS[b].s*p/100;i+=BEANS[b].i*p/100;t[BEANS[b].t]+=p/100}
+  const off=Math.max(0,Math.abs(B.roast-i)-.5);return{t,raw:s,ideal:Math.round(i),q:clamp(Math.round(s-4*off**1.4*(1-.7*t.bright)),1,100),peak:14+8*S.up.cold+12*t.lasting+KEEP[B.roast],pace:(1+.45*t.quick)*(1-.006*(s-48)),rich:1+.3*t.rich}}
+const mixOf=h=>S.blends[h.bl];
+/* lo que sale de una tostaduría: su blend con su fuego */
+function brewOf(h){const b=blendOf(mixOf(h)),f=HEAT[h.heat];return{...b,q:clamp(b.q+f.q,1,100),rate:.68*h.drums*b.pace*f.r}}
+const batch=h=>6*h.drums;
+const cup=h=>{const b=brewOf(h);return{r:mixOf(h).roast,q:b.q,p:b.peak,v:b.rich}}; // lo que se lleva cada furgoneta
+/* calidad que pide un café: según su tipo, su barrio y el avance del año */
+const ask=s=>Math.min(86,Math.round(KIND[s.k].ask+s.w*6+S.month*1.6));
+const fit=(c,s)=>clamp(1-(ask(s)-c.q)*.025,.35,1);
+/* blends guardados: hasta cinco; uno en uso no se borra */
+const MAXB=5;
+function newBlend(from){if(S.blends.length>=MAXB)return -1;const b=S.blends[from]||S.blends[0];S.blends.push({mix:b.mix.map(m=>m.slice()),roast:b.roast});return S.blends.length-1}
+function cutBlend(i){if(S.blends.length<2||S.homes.some(h=>h.bl==i))return false;S.blends.splice(i,1);for(const h of S.homes)if(h.bl>i)h.bl--;return true}
 /* cambia la parte de un grano y reparte el resto respetando los topes */
 function addBean(h,b){if(h.mix.length>=4||h.mix.some(m=>m[0]==b))return false;const w=Math.min(25,CAP[BEANS[b].q]);let left=w;
   while(left>0){const m=h.mix.filter(m=>m[1]>5).sort((a,b)=>b[1]-a[1])[0];if(!m)break;m[1]-=5;left-=5}h.mix.push([b,w-left]);return true}
@@ -58,7 +71,7 @@ function slide(h,i,v){const a=h.mix[i],b=h.mix[i+1],s=a[1]+b[1],lo=Math.max(5,s-
 
 /* --- valores que dependen del avance --- */
 const vanCap=()=>6+2*S.up.cap, vanSpeed=()=>126*(1+.13*S.up.speed)*(S.ev&&S.ev.k=='rain'?.72:1), shopCap=s=>8+KIND[s.k].cap+3*S.up.shelf+3*(s.z||0)+(s.hub?14:0);
-const stockCap=h=>16+10*h.drums;
+const stockCap=h=>16+10*h.drums+12*(S.up.store||0), freshMark=h=>Math.floor(stockCap(h)*.65), greenCap=h=>48*h.drums;
 const patience=s=>s&&!s.open?Math.max(45,100-S.month*3):Math.max(24,88-S.month*3);
 const spawnGap=()=>Math.max(40,82-S.month*2.6);
 /* un café bien surtido crece: más mesas y más tazas. Hasta dos veces */
@@ -69,7 +82,7 @@ const demand=s=>CT.hard*s.r*(1+.2*(s.z||0))*(1+.03*S.month+.002*S.month*S.month)
 const fresh=(a,p)=>a<=p?1:Math.max(.4,1-(a-p)/45);
 const freeRoutes=()=>S.routeMax-S.routes.filter(r=>r.on).length, freeVans=()=>S.vanMax-S.vans.length;
 const alive=i=>S.shops[i]&&!S.shops[i].lost;
-const homeRate=h=>brewOf(h).rate*(S.ev&&S.ev.k=='frost'?1-h.mix.reduce((a,m)=>a+(m[0]==S.ev.b?m[1]/100:0),0)*.8:1);
+const homeRate=h=>brewOf(h).rate*(S.ev&&S.ev.k=='frost'?1-mixOf(h).mix.reduce((a,m)=>a+(m[0]==S.ev.b?m[1]/100:0),0)*.8:1);
 
 /* --- cafés: aparecen cerrados y abren con su primera entrega --- */
 function placeShop(x,y,k,w){const d=doorOf(x,y);if(d<0)return -1;
@@ -83,7 +96,7 @@ function spawn(){if(S.shops.filter(s=>!s.lost).length>=MAXSHOPS)return;
   const R=2.2+Math.min(n,6)*.2+S.month*1.2,hs=S.homes;let best=null,bv=-1e9;
   for(let q=0;q<60;q++){const o=pick(hs),a=Math.random()*6.283,r=1.8+Math.random()*R,x=Math.round(o.x+Math.cos(a)*r*1.15),y=Math.round(o.y+Math.sin(a)*r*1.05);
     if(x<3||y<3||x>GW-4||y>GH-4||cell[ci(x,y)]!='lot')continue;const d=doorOf(x,y);if(d<0)continue;
-    let m=99;for(const s of S.shops)m=Math.min(m,Math.hypot(s.cx-x,s.cy-y));for(const k of hs)m=Math.min(m,Math.hypot(k.x-x,k.y-y));if(m<1.9)continue;
+    let m=99;for(const s of S.shops)m=Math.min(m,Math.hypot(s.cx-x,s.cy-y));for(const k of hs)m=Math.min(m,Math.hypot(k.x-x,k.y-y));if(S.mill)m=Math.min(m,Math.hypot(S.mill[0]-x,S.mill[1]-y));if(m<1.9)continue;
     let l=1e9;for(const k of hs){const w=path(k.d,d);if(w)l=Math.min(l,w.len)}if(l>(R+2.5)*140)continue;
     const v=-Math.abs(m-2.9)+Math.random()*3;if(v>bv){bv=v;best=[x,y]}}
   if(!best)return;const z=Math.random(),k=n<3?1:S.month>=3&&z<.12+Math.min(.16,S.month*.012)?2:z>.7?0:1;placeShop(...best,k,tasteFor(...best))}
@@ -96,7 +109,7 @@ const BACK=.2;let backTime=()=>MONTH*.55*(1+.5*(S.won||0));
 const stocked=j=>S.shops[j].num>=shopCap(S.shops[j])*BACK;
 /* los vecinos se quedan fijos; solo se reemplaza al que se pierde */
 function nearOf(i){const s=S.shops[i],l=(s.near||[]).filter(alive);if(l.length<3){const o=S.shops.map((q,j)=>j).filter(j=>alive(j)&&S.shops[j].open&&!l.includes(j)).sort((a,b)=>Math.hypot(S.shops[a].x-s.x,S.shops[a].y-s.y)-Math.hypot(S.shops[b].x-s.x,S.shops[b].y-s.y));while(l.length<3&&o.length)l.push(o.shift())}return s.near=l}
-function winBack(i){const s=S.shops[i];s.lost=false;s.near=[];s.tb=0;s.a=0;s.open=true;s.f=s.m=1;s.rf=s.bf=1;s.num=shopCap(s);S.lost--;S.won=(S.won||0)+1;emit('back',i)}
+function winBack(i){const s=S.shops[i];s.lost=false;s.near=[];s.tb=0;s.a=0;s.open=true;s.f=s.m=1;s.q100=0;s.num=shopCap(s);S.lost--;S.won=(S.won||0)+1;emit('back',i)}
 function backStep(i,dt){const s=S.shops[i],l=nearOf(i);s.tb=clamp((s.tb||0)+dt*(l.filter(stocked).length/3||-.3)/backTime(),0,1);if(s.tb>=1)winBack(i)}
 
 /* --- rutas --- */
@@ -141,7 +154,7 @@ function bikesStep(dt){for(let i=0;i<S.shops.length;i++){const h=S.shops[i];if(!
     for(let j=0;j<S.shops.length;j++){const o=S.shops[j];if(S.bikes.some(k=>k.b==j)||!inHub(i,j))continue;const q=o.num/shopCap(o);if(q>(onRoute(j)?.2:.62))continue;const v=q-(o.open?0:1)-o.a;if(v<m){m=v;b=j}}
     if(b<0)continue;const g=Math.min(3,h.num-3);h.num-=g;h.bt=.8;S.bikes.push({a:i,b,g,s:0,len:path(h.d,S.shops[b].d).len})}
   for(let k=S.bikes.length-1;k>=0;k--){const c=S.bikes[k];c.s+=170*dt;if(c.s<c.len)continue;S.bikes.splice(k,1);const h=S.shops[c.a],o=S.shops[c.b];if(!o||o.lost)continue;
-    o.num=Math.min(shopCap(o),o.num+c.g*fit(h.b,o)/Math.max(.35,fit(h.b,h)));o.f=h.f;o.m=h.f*fit(h.b,o);o.rf=roastFit(h.b,o);o.bf=beanFit(h.b,o);o.br=h.b.r;const was=o.open;if(!was){o.open=true;o.a=0}emit('drop',{i:c.b,got:Math.round(c.g),f:h.f,r:-1,first:!was})}}
+    o.num=Math.min(shopCap(o),o.num+c.g*fit(h.b,o)/Math.max(.35,fit(h.b,h)));o.f=h.f;o.m=h.f*fit(h.b,o);o.q100=h.b.q;const was=o.open;if(!was){o.open=true;o.a=0}emit('drop',{i:c.b,got:Math.round(c.g),f:h.f,r:-1,first:!was})}}
 const lessVans=r=>{if(vansOn(r)<2||S.routes.filter(q=>q.on).length<2)return false;popVan(r);fillVans(r);return true};
 
 function loading(v,dt){for(const o of S.vans)if(o.r==v.r&&o.load){if(o!=v)return;break}
@@ -149,11 +162,11 @@ function loading(v,dt){for(const o of S.vans)if(o.r==v.r&&o.load){if(o!=v)return
   for(const i of R.stops)if(alive(i))want+=shopCap(S.shops[i])-S.shops[i].num;
   for(const o of S.vans)if(o.r==v.r&&!(o.load&&o!=v))want-=o.g;
   if(v.g<vanCap()&&h.stock>=1&&want>.8){if(!v.g)v.b=cup(h);v.g++;h.stock--;v.lt=0;return}
-  if(v.g>=vanCap()||(v.g>0&&v.lt>1.2)){v.load=0;v.dir=1;v.n=1;v.age=0;v.lt=0}}
+  if(v.g>=vanCap()||(v.g>0&&v.lt>1.2)){v.load=0;v.dir=1;v.n=1;v.age=h.old;v.lt=0}}
 function arrive(v){const R=S.routes[v.r];if(v.n==0){const h=S.homes[R.home];if(v.g&&v.b&&fresh(v.age,v.b.p)>.8)h.stock=Math.min(stockCap(h),h.stock+v.g);v.g=0;v.load=1;v.lt=0;v.dir=1;v.wait=.3;return}
   const i=R.stops[v.n-1],s=S.shops[i];
   if(s&&!s.lost&&v.g>0){const cap=shopCap(s),f=fresh(v.age,v.b.p),m=fit(v.b,s),val=f*m*v.b.v;let others=1;if(v.dir>0)for(let q=v.n;q<R.stops.length;q++){const o=S.shops[R.stops[q]];if(!o.lost&&o.num<shopCap(o)-1)others++}
-    const q=Math.min(v.g,Math.ceil(v.g/others),Math.floor((cap-s.num)/Math.max(val,.7)+.6));if(q>0){v.g-=q;s.num=Math.min(cap,s.num+q*val);s.f=f;s.m=m;s.rf=roastFit(v.b,s);s.bf=beanFit(v.b,s);s.br=v.b.r;s.b=v.b;v.wait=.3+.06*q;
+    const q=Math.min(v.g,Math.ceil(v.g/others),Math.floor((cap-s.num)/Math.max(val,.7)+.6));if(q>0){v.g-=q;s.num=Math.min(cap,s.num+q*val);s.f=f;s.m=m;s.q100=v.b.q;s.b=v.b;v.wait=.3+.06*q;
       const was=s.open;if(!s.open){s.open=true;s.a=0}emit('drop',{i,got:q,f,r:v.r,first:!was});if(!S.first){S.first=1;S.spawnT=14;S.mk=6}}}
   if(v.dir>0&&(v.n>=R.stops.length||v.g==0))v.dir=-1;v.n+=v.dir}
 function vanStep(v,dt){const g=geo[v.r];if(!g)return;const e=Math.exp(-dt*5);v.jx*=e;v.jy*=e;if(!v.load&&v.g>0)v.age+=dt;if(v.wait>0){v.wait-=dt;return}
@@ -163,7 +176,7 @@ function vanStep(v,dt){const g=geo[v.r];if(!g)return;const e=Math.exp(-dt*5);v.j
 function startEvent(){const o=[];const live=S.shops.filter(s=>!s.lost&&s.open);
   const st=STATIONS.filter(q=>live.filter(s=>Math.hypot(s.x-q.x,s.y-q.y)<480).length>=2);if(st.length)o.push(()=>{const q=pick(st);return{k:'rush',x:q.x,y:q.y,r:480,d:24,m:`Rush hour at ${q.n}. Cafés nearby sell double.`}});
   if(S.month>=4)o.push(()=>({k:'rain',d:32,m:'Rain. Vans slow down.'}));
-  const fr=[...new Set(S.homes.flatMap(h=>h.mix.map(m=>m[0])))].filter(b=>BEANS[b].t!='hardy');
+  const fr=[...new Set(S.homes.flatMap(h=>mixOf(h).mix.map(m=>m[0])))].filter(b=>BEANS[b].t!='hardy');
   if(fr.length)o.push(()=>{const b=pick(fr);return{k:'frost',b,d:34,m:`Frost in ${BEANS[b].c}. Blends with ${BEANS[b].n} roast slower.`}});
   const used=bridges.map((b,i)=>i).filter(i=>bridges[i].name&&geo.some(g=>g&&bridges[i].mids.some(m=>g.N.includes(m))));
   if(S.month>=5&&used.length)o.push(()=>({k:'bridge',b:pick(used),d:36,m:''}));
@@ -183,8 +196,9 @@ const CARDS={
  cap:{n:'Bigger crates',d:'Every van carries two more crates.',w:2.4,ok:()=>S.up.cap<4,go(){S.up.cap++}},
  speed:{n:'Tuned engines',d:'Vans drive 13% faster.',w:2.2,ok:()=>S.up.speed<4,go(){S.up.speed++}},
  cold:{n:'Cold boxes',d:'Coffee stays fresh 8 seconds longer.',w:1.6,ok:()=>S.up.cold<3&&S.month>2,go(){S.up.cold++}},
- shelf:{n:'Deep shelves',d:'Every café stores three more crates.',w:1.8,ok:()=>S.up.shelf<3&&S.month>1,go(){S.up.shelf++}},
- home:{n:'New roastery',d:'Opens across town with its own brew and a new route.',w:3,ok:()=>S.homes.length<5&&S.month>=3,go(){let bv=-1,bh;for(const h of HOMES){if(S.homes.some(k=>k.x==h[0]&&k.y==h[1]))continue;let v=0;for(const s of S.shops)if(!s.lost){const d=Math.hypot(s.cx-h[0],s.cy-h[1]);if(d<Math.min(...S.homes.map(k=>Math.hypot(s.cx-k.x,s.cy-k.y))))v++}if(v>bv){bv=v;bh=h}}
+ shelf:{n:'Café storage',d:'Every café has room for three more cups.',w:1.8,ok:()=>S.up.shelf<3&&S.month>1,go(){S.up.shelf++}},
+ store:{n:'Roastery storage',d:'Every roastery keeps more roasted coffee fresh.',w:1.8,ok:()=>(S.up.store||0)<3&&S.month>1,go(){S.up.store=(S.up.store||0)+1}},
+ home:{n:'New roastery',d:'Opens across town. Pick its blend, and draw a new route.',w:3,ok:()=>S.homes.length<5&&S.month>=3,go(){let bv=-1,bh;for(const h of HOMES){if(S.homes.some(k=>k.x==h[0]&&k.y==h[1]))continue;let v=0;for(const s of S.shops)if(!s.lost){const d=Math.hypot(s.cx-h[0],s.cy-h[1]);if(d<Math.min(...S.homes.map(k=>Math.hypot(s.cx-k.x,s.cy-k.y))))v++}if(v>bv){bv=v;bh=h}}
    S.homes.push(mkHome(bh));S.routeMax=Math.min(7,S.routeMax+1);S.vanMax++;emit('home',S.homes.length-1)}},
  hub:{n:'Bike hub',d:'Pick a café. Its bikes supply its neighbours, and its route can run one more van.',w:4,ok:()=>CT.gad=='hub'&&S.shops.filter(s=>s.hub&&!s.lost).length<6&&S.shops.some(s=>s.open&&!s.lost&&!s.hub),go(){S.place='hub'}},
  back:{n:'Win one back',d:'Titan gives up one of your cafés.',w:2.6,ok:()=>S.lost>0,go(){winBack(S.shops.map((s,i)=>i).filter(i=>S.shops[i].lost).sort((a,b)=>(S.shops[b].tb||0)-(S.shops[a].tb||0))[0])}}};
@@ -198,12 +212,21 @@ function deal(){const o=Object.keys(CARDS).filter(k=>CARDS[k].ok()),r=[];
 const gift=()=>{if(S.gift&&CARDS.hub.ok()){S.place='hub'}S.gift=0};
 function choose(k){CARDS[k].go();S.cards=null;gift();fillVans();emit('vans')}
 function market(){const o=BEANS.map((b,i)=>i).filter(i=>!S.beans.includes(i)),max=S.month<3?4:5,l=o.filter(i=>BEANS[i].q<=max),r=[];while(r.length<3&&l.length)r.push(l.splice(Math.random()*l.length|0,1)[0]);return r.length==3?r:null}
-function buy(l){S.beans.push(...l);S.market=null;gift();for(const h of S.homes)h.fresh=1;emit('beans')}
+function buy(l){S.beans.push(...l);S.market=null;gift();S.fresh=1;emit('beans')}
 function newMonth(){S.month++;if(CT.gad=='hub'&&S.month%4==1)S.gift=1;if(S.vanMax<vanRoom())S.vanMax++;fillVans();if(S.month%3==1&&S.month>1)S.market=market();if(!S.market)S.cards=deal();emit('month')}
+
+/* --- tostar por lotes: el grano verde llega en carrito desde la Blend House; pasada la marca, lo tostado se hace viejo --- */
+const cartLen=h=>{const w=path(S.mill[2],h.d);return w?w.len:2000};
+const roof=h=>h.heat?stockCap(h):freshMark(h);
+const resting=h=>h.stock>=roof(h)-.5;
+function roastStep(h,dt){const cap=stockCap(h),mk=freshMark(h);
+  if(h.cart!=null){h.cart+=230*dt;if(h.cart>=cartLen(h)){h.cart=null;h.green=greenCap(h)}}else if(h.green<greenCap(h)*.6)h.cart=0;
+  if(!resting(h)&&h.green>=1&&(h.prog+=homeRate(h)*dt/batch(h))>=1){h.prog=0;const n=Math.max(0,Math.min(batch(h),h.green,Math.ceil(roof(h)-h.stock)));h.old*=h.stock/(h.stock+n||1);h.stock+=n;h.green-=n;emit('batch',h)}
+  if(h.stock>mk)h.old=Math.min(16,h.old+dt*(.3+.7*(h.stock-mk)/(cap-mk)))}
 
 /* --- reloj --- */
 function step(dt){if(S.over||S.cards||S.market||S.place)return;S.t+=dt;S.mt+=dt;
-  for(const h of S.homes)h.stock=Math.min(stockCap(h),h.stock+homeRate(h)*dt);
+  for(const h of S.homes)roastStep(h,dt);
   for(let i=0;i<S.shops.length;i++){const s=S.shops[i];if(s.lost){backStep(i,dt);continue}
     if(!s.open){if(S.first){s.a+=dt/patience(s);if(s.a>=1){loseShop(i);if(S.over)return}}continue}
     const pt=patience(s),d=demand(s)*dt;if(s.num>0){s.num-=d;s.q=(s.q||0)+d;if(s.q>=1){s.q--;S.cups++;emit('cup',i)}
@@ -215,4 +238,9 @@ function step(dt){if(S.over||S.cards||S.market||S.place)return;S.t+=dt;S.mt+=dt;
   if(S.mk>0&&(S.mk-=dt)<=0){S.mk=0;S.market=market();if(S.market){emit('month');return}}
   if(S.first){if(S.ev){if(S.t>=S.ev.end)endEvent()}else if(S.month>=3){S.evT-=dt;if(S.evT<=0)startEvent()}}else S.mt=Math.min(S.mt,3);
   if(S.mt>=MONTH){S.mt-=MONTH;newMonth()}}
-function restore(o){loadCity(o.city||'lon');S=o;S.city=CT.id;S.bikes=S.bikes||[];shut.fill(0);flushPaths();if(S.ev&&S.ev.k=='bridge')for(const m of bridges[S.ev.b].mids)shut[m]=1;geo=[];for(let r=0;r<S.routes.length;r++)buildGeo(r)}
+function restore(o){loadCity(o.city||'lon');S=o;S.city=CT.id;S.bikes=S.bikes||[];shut.fill(0);flushPaths();modern();if(S.ev&&S.ev.k=='bridge')for(const m of bridges[S.ev.b].mids)shut[m]=1;geo=[];for(let r=0;r<S.routes.length;r++)buildGeo(r)}
+
+/* una partida anterior: cada tostaduría traía su propia mezcla y la calidad iba de 1 a 5 */
+function modern(){if(!S.blends){S.blends=[];for(const h of S.homes){const k=JSON.stringify([h.mix,h.roast]);let i=S.blends.findIndex(b=>JSON.stringify([b.mix,b.roast])==k);if(i<0)i=S.blends.push({mix:h.mix,roast:h.roast})-1;h.bl=i;delete h.mix;delete h.roast;h.heat=1;h.green=greenCap(h);h.prog=h.old=0}
+    S.fresh=0;for(const o of[...S.vans,...S.shops])if(o.b)o.b={r:o.b.r,q:Math.round(14+17*o.b.q),p:o.b.p,v:o.b.v}}
+  if(!S.mill)S.mill=millSpot()}
