@@ -42,6 +42,7 @@ const mkHome=([x,y])=>({x,y,d:doorOf(x,y),n:area(x,y)[0],bl:0,heat:1,green:48,st
 function newGame(id){loadCity(id||CT.id);S={v:2,city:CT.id,bikes:[],place:null,t:0,mt:0,month:0,cups:0,lost:0,over:false,homes:HOMES.slice(0,CT.open||1).map(mkHome),blends:[{mix:[[0,100]],roast:3}],mill:null,fresh:0,beans:[0],sacks:{},
   shops:[],routes:RCOL.map(()=>({on:false,home:0,stops:[]})),routeMax:CT.start,vans:[],vanMax:CT.start,up:{cap:0,speed:0,cold:0,shelf:0,store:0,sack:0},
   taste:[0,1,2].map(()=>Math.random()),spawnT:.3,evT:60,ev:null,cards:null,market:null,first:0};
+  if(CASH())Object.assign(S,{cash:CT.cash,earn:0,got:{}});
   shut.fill(0);flushPaths();geo=[];S.mill=millSpot();
   if(CT.gad=='sacks'){addSacks(7,70);S.blends.push({mix:[[0,55],[7,45]],roast:3});S.homes[0].bl=1}return S}
 /* la Blend House: la cuadra libre a la orilla del agua más cercana a la primera tostaduría */
@@ -62,9 +63,9 @@ function blendOf(B){let s=0,i=0;const t={hardy:0,quick:0,lasting:0,rich:0,bright
   const off=Math.max(0,Math.abs(B.roast-i)-.5);return{t,raw:s,ideal:Math.round(i),q:clamp(Math.round(s-4*off**1.4*(1-.7*t.bright)),1,100),peak:14+8*S.up.cold+12*t.lasting+KEEP[B.roast],pace:(1+.45*t.quick)*(1-.006*(s-48)),rich:1+.3*t.rich}}
 const mixOf=h=>S.blends[h.bl];
 /* lo que sale de una tostaduría: su blend con su fuego */
-function brewOf(h){const b=blendOf(mixOf(h)),f=HEAT[h.heat];return{...b,q:clamp(b.q+f.q,1,100),rate:.68*h.drums*b.pace*f.r}}
-const batch=h=>6*h.drums;
-const cup=h=>{const b=brewOf(h);return{r:mixOf(h).roast,q:b.q,p:b.peak,v:b.rich}}; // lo que se lleva cada furgoneta
+function brewOf(h){const b=blendOf(mixOf(h)),f=HEAT[h.heat];return{...b,q:clamp(b.q+f.q,1,100),rate:(CT.base||.68)*h.drums*b.pace*(CT.heat?CT.heat[h.heat]:f.r)}}
+const batch=h=>6*h.drums, BURN=45; // puntos que pierde lo del todo quemado
+const cup=h=>{const b=brewOf(h);return{r:mixOf(h).roast,q:clamp(Math.round(b.q-BURN*(h.burn||0)),1,100),p:b.peak,v:b.rich}}; // lo que se lleva cada furgoneta
 /* calidad que pide un café: según su tipo, su barrio y el avance del año */
 const ask=s=>Math.min(86,Math.round((CT.ask||KIND.map(k=>k.ask))[s.k]+s.w*6+S.month*(CT.rise||1.6)));
 /* cuánto rinde un café en cada lugar. En Istanbul los tasting rooms regresan lo que no llega a su marca */
@@ -140,8 +141,10 @@ function nearS(g,x,y){let m=1e18,s=0;for(let i=1;i<g.X.length;i++){const ax=g.X[
 function regeo(r){const old=geo[r];const vs=S.vans.filter(v=>v.r==r),ps=vs.map(v=>old?posAt(old,v.s):null);buildGeo(r);const g=geo[r];if(!g)return;
   vs.forEach((v,i)=>{if(!ps[i])return;const p=ps[i];if(v.load){v.s=0;v.n=0;return}v.s=nearS(g,p[0],p[1])[0];const q=posAt(g,v.s);v.jx=(v.jx||0)+p[0]-q[0];v.jy=(v.jy||0)+p[1]-q[1];
     if(v.dir>0){v.n=g.ss.findIndex(k=>k>=v.s-.01);if(v.n<=0)v.n=Math.min(1,g.ss.length-1)}else{v.n=0;for(let k=0;k<g.ss.length;k++)if(g.ss[k]<=v.s+.01)v.n=k}});emit('geo',r)}
-function setStops(r,stops){const R=S.routes[r];stops=stops.filter((s,i)=>alive(s)&&stops.indexOf(s)==i);if(!stops.length)return delRoute(r);R.stops=stops;regeo(r)}
-function addRoute(home,stops){if(freeRoutes()<1||!stops.length)return -1;const r=S.routes.findIndex(q=>!q.on);S.routes[r]={on:true,home,stops:stops.slice()};buildGeo(r);if(freeVans()<1)takeVan(r);addVan(r);emit('geo',r);return r}
+/* un café es de una sola ruta: si ya tiene otra, no se puede sumar a esta */
+const routeOf=(i,not=-1)=>S.routes.findIndex((r,j)=>j!=not&&r.on&&r.stops.includes(i));
+function setStops(r,stops){const R=S.routes[r];stops=stops.filter((s,i)=>alive(s)&&stops.indexOf(s)==i&&routeOf(s,r)<0);if(!stops.length)return delRoute(r);R.stops=stops;regeo(r)}
+function addRoute(home,stops){stops=stops.filter(s=>routeOf(s)<0);if(freeRoutes()<1||!stops.length)return -1;const r=S.routes.findIndex(q=>!q.on);S.routes[r]={on:true,home,stops:stops.slice()};buildGeo(r);if(freeVans()<1)takeVan(r);addVan(r);emit('geo',r);return r}
 function delRoute(r){S.routes[r]={on:false,home:0,stops:[]};S.vans=S.vans.filter(v=>v.r!=r);geo[r]=null;fillVans();emit('geo',r)}
 
 /* --- furgonetas: se acomodan solas; desde la ruta se puede mover una --- */
@@ -180,7 +183,7 @@ function arrive(v){const R=S.routes[v.r];if(v.n==0){const h=S.homes[R.home];if(v
   if(s&&!s.lost&&v.g>0&&!fit(v.b,s)){s.m=0;s.q100=v.b.q;v.wait=.5;emit('sent',i)}
   else if(s&&!s.lost&&v.g>0){const cap=shopCap(s),f=fresh(v.age,v.b.p),m=fit(v.b,s),val=f*m*v.b.v;let others=1;if(v.dir>0)for(let q=v.n;q<R.stops.length;q++){const o=S.shops[R.stops[q]];if(!o.lost&&o.num<shopCap(o)-1)others++}
     const q=Math.min(v.g,Math.ceil(v.g/others),Math.floor((cap-s.num)/Math.max(val,.7)+.6));if(q>0){v.g-=q;s.num=Math.min(cap,s.num+q*val);s.f=f;s.m=m;s.q100=v.b.q;s.b=v.b;v.wait=.3+.06*q;
-      const was=s.open;if(!s.open){s.open=true;s.a=0}emit('drop',{i,got:q,f,r:v.r,first:!was});if(!S.first){S.first=1;S.spawnT=14;S.mk=6}}}
+      const was=s.open;if(!s.open){s.open=true;s.a=0}emit('drop',{i,got:q,f,r:v.r,first:!was});if(!S.first){S.first=1;S.spawnT=14;S.mk=CASH()?0:6}}}
   if(v.dir>0&&(v.n>=R.stops.length||v.g==0))v.dir=-1;v.n+=v.dir}
 function vanStep(v,dt){const g=geo[v.r];if(!g)return;const e=Math.exp(-dt*5);v.jx*=e;v.jy*=e;if(!v.load&&v.g>0)v.age+=dt;if(v.wait>0){v.wait-=dt;return}
   if(v.load){loading(v,dt);return}const T=g.ss[v.n],d=T-v.s,q=vanSpeed()*dt;if(Math.abs(d)<=q){v.s=T;arrive(v)}else v.s+=Math.sign(d)*q}
@@ -214,6 +217,7 @@ const CARDS={
  home:{n:'New roastery',d:'Opens across town. Pick its blend, and draw a new route.',w:3,ok:()=>S.homes.length<5&&S.month>=3,go(){let bv=-1,bh;for(const h of HOMES){if(S.homes.some(k=>k.x==h[0]&&k.y==h[1]))continue;let v=0;for(const s of S.shops)if(!s.lost){const d=Math.hypot(s.cx-h[0],s.cy-h[1]);if(d<Math.min(...S.homes.map(k=>Math.hypot(s.cx-k.x,s.cy-k.y))))v++}if(v>bv){bv=v;bh=h}}
    S.homes.push(mkHome(bh));S.routeMax=Math.min(7,S.routeMax+1);S.vanMax++;emit('home',S.homes.length-1)}},
  sack:{n:'Bigger sacks',d:'Every sack from now on holds 40% more beans.',w:2.6,ok:()=>CT.gad=='sacks'&&(S.up.sack||0)<2,go(){S.up.sack=(S.up.sack||0)+1}},
+ auto:{n:'Head roaster',d:'',w:0,ok:()=>false,go(){const h=S.homes.find(h=>!h.auto);if(h)h.auto=1}},
  hub:{n:'Bike hub',d:'Pick a café. Its bikes supply its neighbours, and its route can run one more van.',w:4,ok:()=>CT.gad=='hub'&&S.shops.filter(s=>s.hub&&!s.lost).length<6&&S.shops.some(s=>s.open&&!s.lost&&!s.hub),go(){S.place='hub'}},
  back:{n:'Win one back',d:'Titan gives up one of your cafés.',w:2.6,ok:()=>S.lost>0,go(){winBack(S.shops.map((s,i)=>i).filter(i=>S.shops[i].lost).sort((a,b)=>(S.shops[b].tb||0)-(S.shops[a].tb||0))[0])}}};
 /* si a alguna tostaduría ya no le alcanza, el barco siempre ofrece otro tambor */
@@ -228,13 +232,38 @@ function choose(k){CARDS[k].go();S.cards=null;gift();fillVans();emit('vans')}
 function market(){if(CT.gad=='sacks'){const l=BEANS.map((b,i)=>i).filter(i=>limited(i)&&(BEANS[i].q<5||S.month>1)),r=[];while(r.length<3)r.push(l.splice(Math.random()*l.length|0,1)[0]);return r}
   const o=BEANS.map((b,i)=>i).filter(i=>!S.beans.includes(i)),max=S.month<3?4:5,l=o.filter(i=>BEANS[i].q<=max),r=[];while(r.length<3&&l.length)r.push(l.splice(Math.random()*l.length|0,1)[0]);return r.length==3?r:null}
 function buy(l){for(const b of l)addSacks(b,limited(b)?sackOf(b):0);S.market=null;gift();S.fresh=1;emit('beans');if(S.then){S.then=0;S.cards=deal();emit('month')}}
-function newMonth(){S.month++;if(CT.gad=='hub'&&S.month%4==1)S.gift=1;if(S.vanMax<vanRoom())S.vanMax++;fillVans();if(CT.gad=='sacks'||S.month%3==1&&S.month>1)S.market=market();if(CT.gad=='sacks')S.then=1;if(!S.market)S.cards=deal();emit('month')}
+function newMonth(){S.month++;if(CASH()){S.was=Math.round(S.earn);S.earn=0;emit('month');return}if(CT.gad=='hub'&&S.month%4==1)S.gift=1;if(S.vanMax<vanRoom())S.vanMax++;fillVans();if(CT.gad=='sacks'||S.month%3==1&&S.month>1)S.market=market();if(CT.gad=='sacks')S.then=1;if(!S.market)S.cards=deal();emit('month')}
+
+/* --- New York: cada taza paga y la tienda está siempre abierta --- */
+const CASH=()=>CT.gad=='cash';
+/* paga más si supera lo que el café pide, y menos si llega viejo */
+const pays=s=>CT.pay[s.k]*clamp((s.q100||1)/ask(s),.4,1.5)*(.3+.7*(s.f||0));
+/* [precio, cuánto sube cada vez] */
+const PRICE={van:[80,1.2],route:[140,1.5],drum:[130,1.35],home:[450,1.5],auto:[320,1.4],store:[110,1.7],shelf:[140,1.7],cap:[120,1.6],speed:[130,1.6],cold:[100,1.6],back:[300,1.6]};
+const BEANP=[0,30,40,90,220,480];
+const price=k=>Math.round(PRICE[k][0]*PRICE[k][1]**(S.got[k]||0)/5)*5;
+const canUp=k=>({van:S.vanMax<vanRoom(),route:S.routeMax<7,drum:S.homes.some(h=>h.drums<4),home:S.homes.length<5,auto:S.homes.some(h=>!h.auto),store:(S.up.store||0)<3,shelf:S.up.shelf<3,cap:S.up.cap<4,speed:S.up.speed<4,cold:S.up.cold<3,back:S.lost>0}[k]);
+function buyUp(k){const p=price(k);if(!CASH()||S.cash<p||!canUp(k))return false;S.cash-=p;S.got[k]=(S.got[k]||0)+1;if(k=='van')S.vanMax++;else CARDS[k].go();fillVans();emit('vans');return true}
+function buyBean(b){const p=BEANP[BEANS[b].q];if(!CASH()||S.cash<p||S.beans.includes(b))return false;S.cash-=p;S.beans.push(b);S.fresh=1;return true}
 
 /* --- tostar por lotes: el grano verde llega en carrito desde la Blend House; pasada la marca, lo tostado se hace viejo --- */
 const cartLen=h=>{const w=path(S.mill[2],h.d);return w?w.len:2000};
 const roof=h=>h.heat?stockCap(h):freshMark(h);
-const resting=h=>h.stock>=roof(h)-.5;
-function roastStep(h,dt){const cap=stockCap(h),mk=freshMark(h);
+const resting=h=>CASH()?!S.first&&h.stock>=freshMark(h):h.stock>=roof(h)-.5;
+/* New York: la tostaduría nunca se detiene. Pasada la línea, en High se quema (pierde calidad) y en Low o Medium
+   se hace viejo (pierde frescura). Lo que ya no cabe se tira. El café nuevo diluye lo malo cuando baja de la línea.
+   Antes de la primera entrega se espera en la línea, para que nadie empiece con café echado a perder. */
+function alwaysStep(h,dt){const cap=stockCap(h),mk=freshMark(h);
+  if(h.cart!=null){h.cart+=230*dt;if(h.cart>=cartLen(h)){h.cart=null;h.green=greenCap(h)}}else if(h.green<greenCap(h)*.6)h.cart=0;
+  if(!S.first&&h.stock>=mk)return;if(h.auto==1)autoHeat(h);
+  const n=Math.min(h.green,homeRate(h)*dt),k=h.stock/(h.stock+n||1);h.burn=(h.burn||0)*k;h.old*=k;h.green-=n;h.stock=Math.min(S.first?cap:mk,h.stock+n);
+  const o=(h.stock-mk)/(cap-mk);if(o<=0){h.over=0;return}if(!h.over){h.over=1;emit('over_',h)}
+  if(h.heat==2)h.burn=Math.min(1,h.burn+dt*(.02+.06*o));else h.old=Math.min(45,h.old+dt*(.6+1.8*o))}
+/* el jefe de tueste cuida la línea solo. h.auto: 0 no hay, 1 trabaja, 2 lo apagó el jugador */
+function autoHeat(h){const f=h.stock/freshMark(h);if(f>.85)h.heat=0;else if(f<.3)h.heat=2;else if(h.heat==0&&f<.6||h.heat==2&&f>.55)h.heat=1}
+/* tazas por segundo que le piden a una tostaduría sus cafés */
+const drinks=h=>{const l=new Set(),i=S.homes.indexOf(h);for(const r of S.routes)if(r.on&&r.home==i)for(const s of r.stops)l.add(s);let t=0;for(const s of l)if(alive(s))t+=demand(S.shops[s]);return t};
+function roastStep(h,dt){if(CASH())return alwaysStep(h,dt);const cap=stockCap(h),mk=freshMark(h);
   if(h.cart!=null){h.cart+=230*dt;if(h.cart>=cartLen(h)){h.cart=null;h.green=greenCap(h)}}else if(h.green<greenCap(h)*.6)h.cart=0;
   if(!resting(h)&&h.green>=1&&(h.prog+=homeRate(h)*dt/batch(h))>=1){h.prog=0;const n=Math.max(0,Math.min(batch(h),h.green,Math.ceil(roof(h)-h.stock)));h.old*=h.stock/(h.stock+n||1);h.stock+=n;h.green-=n;useBeans(mixOf(h),n);emit('batch',h)}
   if(h.stock>mk)h.old=Math.min(16,h.old+dt*(.3+.7*(h.stock-mk)/(cap-mk)))}
@@ -244,7 +273,7 @@ function step(dt){if(S.over||S.cards||S.market||S.place)return;S.t+=dt;S.mt+=dt;
   for(const h of S.homes)roastStep(h,dt);
   for(let i=0;i<S.shops.length;i++){const s=S.shops[i];if(s.lost){backStep(i,dt);continue}
     if(!s.open){if(S.first){s.a+=dt/patience(s);if(s.a>=1){loseShop(i);if(S.over)return}}continue}
-    const pt=patience(s),d=demand(s)*dt;if(s.num>0){s.num-=d;s.q=(s.q||0)+d;if(s.q>=1){s.q--;S.cups++;emit('cup',i)}
+    const pt=patience(s),d=demand(s)*dt;if(s.num>0){s.num-=d;s.q=(s.q||0)+d;if(s.q>=1){s.q--;S.cups++;if(CASH()){const p=pays(s);S.cash+=p;S.earn+=p}emit('cup',i)}
       if((s.z||0)<2&&(s.g=(s.g||0)+dt)>=GROW[s.z||0]){s.z=(s.z||0)+1;emit('grow',i)}}
     if(s.num<=0){s.num=0;s.a+=dt/pt;if(s.a>=1){loseShop(i);if(S.over)return}}else if(s.a>0)s.a=Math.max(0,s.a-dt/(pt*.5))}
   for(const v of S.vans)vanStep(v,dt);
@@ -253,7 +282,10 @@ function step(dt){if(S.over||S.cards||S.market||S.place)return;S.t+=dt;S.mt+=dt;
   if(S.mk>0&&(S.mk-=dt)<=0){S.mk=0;S.market=market();if(S.market){emit('month');return}}
   if(S.first){if(S.ev){if(S.t>=S.ev.end)endEvent()}else if(S.month>=3){S.evT-=dt;if(S.evT<=0)startEvent()}}else S.mt=Math.min(S.mt,3);
   if(S.mt>=MONTH){S.mt-=MONTH;newMonth()}}
-function restore(o){loadCity(o.city||'lon');S=o;S.city=CT.id;S.bikes=S.bikes||[];shut.fill(0);flushPaths();modern();if(S.ev&&S.ev.k=='bridge')for(const m of bridges[S.ev.b].mids)shut[m]=1;geo=[];for(let r=0;r<S.routes.length;r++)buildGeo(r)}
+function restore(o){loadCity(o.city||'lon');S=o;S.city=CT.id;S.bikes=S.bikes||[];shut.fill(0);flushPaths();modern();if(S.ev&&S.ev.k=='bridge')for(const m of bridges[S.ev.b].mids)shut[m]=1;unshare();geo=[];for(let r=0;r<S.routes.length;r++)buildGeo(r);fillVans()}
+/* una partida anterior podía tener un café en dos rutas: se queda en la más corta */
+function unshare(){const seen=new Set();for(const r of S.routes.map((q,i)=>i).filter(i=>S.routes[i].on).sort((a,b)=>S.routes[a].stops.length-S.routes[b].stops.length)){const R=S.routes[r],l=R.stops.filter(i=>!seen.has(i));l.forEach(i=>seen.add(i));if(l.length==R.stops.length)continue;R.stops=l;
+    if(!l.length){R.on=false;S.vans=S.vans.filter(v=>v.r!=r)}else for(const v of S.vans)if(v.r==r)Object.assign(v,{s:0,n:0,dir:1,wait:0,load:1,lt:0,g:0,b:null,jx:0,jy:0})}}
 
 /* una partida anterior: cada tostaduría traía su propia mezcla y la calidad iba de 1 a 5 */
 function modern(){if(!S.blends){S.blends=[];for(const h of S.homes){const k=JSON.stringify([h.mix,h.roast]);let i=S.blends.findIndex(b=>JSON.stringify([b.mix,b.roast])==k);if(i<0)i=S.blends.push({mix:h.mix,roast:h.roast})-1;h.bl=i;delete h.mix;delete h.roast;h.heat=1;h.green=greenCap(h);h.prog=h.old=0}

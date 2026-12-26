@@ -9,7 +9,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
    water: primero el río por donde pasa el barco. s = curva suave, p = canal recto de esquinas redondas, w = medio ancho.
    Cada ciudad es un formato del juego (fmt): lo nuevo se estrena en una ciudad nueva y las demás no cambian.
    vmax: furgonetas por ruta. gad: aparato propio. open: tostadurías al empezar. fine: barrios de tasting rooms.
-   ask: calidad que pide cada tipo de café. rise: cuánto sube al mes. sack: tazas por costal según la clase del grano. need: [ciudad, tazas] para abrirla. first: celda del primer café. */
+   ask: calidad que pide cada tipo de café. rise: cuánto sube al mes. sack: tazas por costal según la clase del grano. cash: dinero al empezar, pay: lo que paga una taza según el tipo de café, base y heat: ritmo del tueste. need: [ciudad, tazas] para abrirla. first: celda del primer café. */
 const CITIES={
 lon:{id:'lon',n:'London',lv:1,fmt:'Classic',txt:'The original game: routes, blends and the monthly boat. Lose three cafés and Titan takes the city.',vmax:99,gad:'',need:null,first:[22,12],see:[21,13],poster:{bg:'#dbe5e6',street:'#e8efee',park:'#a9c6a0',water:'#4c86a6',ink:['#cf4a38','#2e2823'],lines:[[[21,10],[17,10,1],[17,13],[19,13],[19,17,1],[23,17,1]],[[21,10],[24,10,1],[24,7,1]]]},hard:1,start:2,
  col:{WATER:'#8eb4c6',LITE:'#98bccd',GREEN:'#c5d5b2'},
@@ -45,7 +45,17 @@ ist:{id:'ist',n:'Istanbul',lv:3,fmt:'Limited beans',txt:'Fine beans come in sack
  lm:[{k:'station',r:[21,19,2,1],n:'Sirkeci'},{k:'station',r:[17,4,2,1],n:'Taksim'},{k:'station',r:[14,23,2,1],n:'Yenikapı'},{k:'station',r:[31,20,2,1],n:'Haydarpaşa'},{k:'station',r:[34,10,2,1],n:'Üsküdar'},{k:'station',r:[4,18,2,1],n:'Topkapı'},{k:'palace',r:[24,18,1,2]},{k:'museum',r:[16,17,2,2]}],
  homes:[[23,9],[33,14],[12,18],[37,24],[8,4],[18,25]],
  areas:[['Galata',19,11,0],['Beyoğlu',16,8,1],['Karaköy',23,11,2],['Cihangir',24,7,3],['Nişantaşı',20,4,4],['Beşiktaş',26,3,0],['Şişli',11,4,1],['Eyüp',4,3,2],['Balat',8,13,3],['Fatih',12,16,4],['Sultanahmet',23,21,0],['Grand Bazaar',18,20,1],['Aksaray',12,21,2],['Yedikule',5,25,3],['Kumkapı',19,25,4],['Üsküdar',32,11,0],['Kuzguncuk',33,6,1],['Çamlıca',39,8,2],['Kadıköy',32,22,3],['Moda',31,26,4],['Ataşehir',40,17,0],['Fenerbahçe',37,26,1],['Göztepe',41,24,2]],
- bridges(){for(const b of[[1,8,'Haliç Bridge'],[1,13,'Unkapanı Bridge'],[1,18,'Atatürk Bridge'],[1,22,'Galata Bridge'],[0,4,'Fatih Bridge'],[0,9,'Bosphorus Bridge'],[0,21,'Eurasia Crossing']])bridge(b[0],b[1],wetAt(b[0],b[1]),b[2])}}
+ bridges(){for(const b of[[1,8,'Haliç Bridge'],[1,13,'Unkapanı Bridge'],[1,18,'Atatürk Bridge'],[1,22,'Galata Bridge'],[0,4,'Fatih Bridge'],[0,9,'Bosphorus Bridge'],[0,21,'Eurasia Crossing']])bridge(b[0],b[1],wetAt(b[0],b[1]),b[2])}},
+nyc:{id:'nyc',n:'New York',lv:4,fmt:'Cash and upgrades',txt:'Every cup pays. Spend it whenever you like, and watch the heat: the roasteries never stop.',vmax:99,gad:'cash',need:null,first:[20,15],see:[19.5,14.5],
+ cash:120,base:.3,heat:[.4,1,1.9],pay:[3,4,6],poster:{bg:'#ece3cf',street:'#f6efdf',park:'#9fc095',water:'#4a7fa0',ink:['#cf4a38','#35607f'],lines:[[[18,13],[16,13],[16,18,1],[19,18,1]],[[18,13],[21,13],[21,16,1],[24,16,1]]]},hard:1,start:2,
+ col:{WATER:'#88b0c6',LITE:'#93b9cd',GREEN:'#bfd3a8'},
+ water:[{w:120,s:[[10.2,-10],[10.5,-4],[10.8,2],[11,8],[11.3,14],[12,19],[13.6,24],[16,29],[17.5,35],[18,40]]},
+  {w:92,s:[[31,-10],[30.5,-4],[29.4,1],[27.6,5],[26.6,10],[27,14],[26.2,18.4],[23.2,22],[19.6,25],[16.6,29],[15,34],[14,38]]}],
+ parks:[{r:[[19,4,4,6]],pond:[2100,620,90,46]},{r:[[33,23,3,3]],pond:[3480,2490,60,26]},{r:[[37,8,4,3]],pond:[3920,960,70,24]},{r:[[17,19,2,1]]},{r:[[6,22,3,2]]},{r:[[4,6,2,3]]},{r:[[31,14,2,2]]}],
+ lm:[{k:'station',r:[21,12,2,1],n:'Grand Central'},{k:'station',r:[14,14,2,1],n:'Penn Station'},{k:'station',r:[20,18,2,1],n:'Union Square'},{k:'station',r:[29,20,2,1],n:'Atlantic Terminal'},{k:'station',r:[8,16,2,1],n:'Hoboken'},{k:'station',r:[38,16,2,1],n:'Jamaica'},{k:'station',r:[24,3,2,1],n:'Harlem'},{k:'tower',r:[19,16,1,1]},{k:'museum',r:[23,7,1,2]}],
+ homes:[[18,13],[28,22],[7,13],[31,9],[16,4],[36,18]],
+ areas:[['Midtown',18,12,0],['Chelsea',14,16,1],['The Village',17,18,2],['SoHo',18,21,3],['East Village',23,18,4],['Tribeca',16,23,1],['Murray Hill',23,14,2],['Upper West Side',15,8,3],['Upper East Side',25,7,4],['Harlem',20,2,1],['Hoboken',7,16,0],['Jersey City',7,21,2],['Union City',5,9,3],['Astoria',32,5,0],['Long Island City',31,12,1],['Flushing',40,6,2],['Jackson Heights',37,13,3],['Williamsburg',30,17,4],['Bushwick',35,19,0],['Brooklyn Heights',27,23,1],['Park Slope',30,26,2],['Flatbush',36,27,3],['Red Hook',23,27,4]],
+ bridges(){for(const b of[[0,4,10,'Washington Bridge'],[0,11,11,'Lincoln Crossing'],[0,18,12,'Holland Crossing'],[0,3,28,'Triborough Bridge'],[0,11,26,'Queensboro Bridge'],[0,16,27,'Williamsburg Bridge'],[1,24,21,'Manhattan Bridge'],[1,22,23,'Brooklyn Bridge']])bridge(b[0],b[1],wetBy(b[0],b[1],b[2]),b[3])}}
 };
 let CT=null;
 
@@ -105,6 +115,8 @@ function bridge(v,line,at,name){let a=at,b=at;const W_=v?j=>vWet[vI(line,j)]:i=>
   bridges.push({v,name,mids,e0,e1,x0:v?line*C:a*C,y0:v?a*C:line*C,x1:v?line*C:(b+1)*C,y1:v?(b+1)*C:line*C})}
 /* primera casilla de agua de una calle, para no escribirla a mano; en Istanbul el mar del sur no cuenta */
 const wetAt=(v,l)=>{const n=v?GH-4:GW;for(let q=0;q<n;q++)if(v?vWet[vI(l,q)]:q>24&&hWet[hI(q,l)])return q;return 0};
+/* la casilla de agua más cercana a un punto de la calle */
+const wetBy=(v,l,a)=>{for(let d=0;d<8;d++)for(const q of[a-d,a+d])if(q>0&&(v?vWet[vI(l,q)]:hWet[hI(q,l)]))return q;return a};
 /* puentes chicos: cada calle que cruza un canal limpio puede tener uno; solo los que llevan nombre se cierran */
 function autoBridges(p,names){const c=[];
   for(let i=4;i<GW-3;i++)for(let j=5;j<GH-1;j++)if(vWet[vI(i,j)]&&!vWet[vI(i,j-1)]){let e=j;while(e<GH-1&&vWet[vI(i,e)])e++;if(e-j<3&&e<GH-1)c.push([1,i,j]);j=e}
