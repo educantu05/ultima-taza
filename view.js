@@ -241,12 +241,14 @@ function shopAt(x,y,f=1){let m=(f*Math.max(26,25/cam.z))**2,b=-1;S.shops.forEach
 function millAt(x,y){const m=S.mill;return!!m&&Math.hypot(m[0]*C+50-x,m[1]*C+50-y)<Math.max(42,32/cam.z)}
 function homeAt(x,y){const m=Math.max(56,32/cam.z);return S.homes.findIndex(h=>Math.hypot(h.x*C+50-x,h.y*C+50-y)<m)}
 function lineAt(x,y,k=1){let b=null,m=k*Math.max(9,13/cam.z);for(let r=0;r<geo.length;r++)if(geo[r]){const[s,d]=nearS(geo[r],x,y);if(d<m){m=d;let q=0;while(q<geo[r].ss.length-2&&geo[r].ss[q+1]<s)q++;b={r,q}}}return b}
+/* arrastrar una línea solo sirve si queda un café sin ruta; si no, el dedo mueve el mapa */
+const loose=()=>S.shops.some((s,i)=>!s.lost&&routeOf(i)<0);
 function begin(h){
   if(h.k=='home'){if(freeRoutes()<1){say('No routes left. Extend one from its last café.');return null}return{r:-1,home:h.i,stops:[],mode:'end'}}
   if(h.k=='shop'){const rs=S.routes.map((r,i)=>i).filter(i=>S.routes[i].on&&S.routes[i].stops.at(-1)==h.i),r=rs.includes(sel)?sel:rs.at(-1);if(r!=null)return{r,home:S.routes[r].home,stops:S.routes[r].stops.slice(),mode:'end'};
     if(!S.routes.some(q=>q.on&&q.stops.includes(h.i)))return{r:-1,home:0,stops:[h.i],mode:'join'};
-    const q=S.routes.findIndex(q=>q.on&&q.stops.includes(h.i));return{r:q,home:S.routes[q].home,stops:S.routes[q].stops.slice(),mode:'mid',at:S.routes[q].stops.indexOf(h.i)+1}}
-  if(h.k=='line')return{r:h.r,home:S.routes[h.r].home,stops:S.routes[h.r].stops.slice(),mode:'mid',at:h.q};return null}
+    if(!loose())return null;const q=S.routes.findIndex(q=>q.on&&q.stops.includes(h.i));return{r:q,home:S.routes[q].home,stops:S.routes[q].stops.slice(),mode:'mid',at:S.routes[q].stops.indexOf(h.i)+1}}
+  if(h.k=='line'&&loose())return{r:h.r,home:S.routes[h.r].home,stops:S.routes[h.r].stops.slice(),mode:'mid',at:h.q};return null}
 function drag(x,y){const d=draft;d.x=x;d.y=y;let i=shopAt(x,y,.95);target=-1;d.no=-1;if(i>=0&&d.mode!='join'&&!d.stops.includes(i)&&routeOf(i,d.r)>=0){d.no=i;i=-1}
   if(d.mode=='end'){if(i>=0&&i!=d.stops.at(-1)){if(i==d.stops.at(-2)&&d.left){d.stops.pop();d.left=false;note(330,.03,.15)}else if(!d.stops.includes(i)){d.stops.push(i);d.left=false;note(PENTA[d.stops.length%8],.05,.25)}}
     if(i<0)d.left=true;if(i<0&&d.stops.length==1&&homeAt(x,y)>=0)d.stops=[];if(i>=0)target=i}
@@ -289,16 +291,16 @@ $('unB').onclick=()=>{if(!U)return;closeSheet();undoR(U);U=null;note(330,.05,.25
 
 /* ---------- ENTRADA ---------- */
 const ptr=new Map();let press=null,pinch=null;
-cv.addEventListener('pointerdown',e=>{wake();if(!playing||bench>=0||e.button>0)return;try{cv.setPointerCapture(e.pointerId)}catch{}ptr.set(e.pointerId,[e.clientX,e.clientY]);
+cv.addEventListener('pointerdown',e=>{wake();if(!playing||bench>=0||e.button>0)return;if(e.isPrimary){ptr.clear();pinch=press=draft=null;target=-1}try{cv.setPointerCapture(e.pointerId)}catch{}ptr.set(e.pointerId,[e.clientX,e.clientY]);
   if(ptr.size==2){draft=null;target=-1;press=null;const[a,b]=[...ptr.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};return}if(ptr.size>2)return;
   const[x,y]=toW(e.clientX,e.clientY);let h=null;const al=hits.find(q=>Math.hypot(q.x-e.clientX,q.y-e.clientY)<28),hm=homeAt(x,y),sh=shopAt(x,y,1.01);
   if(al)h={k:'alert',i:al.i};else if(sh>=0&&(hm<0||Math.hypot(S.shops[sh].x-x,S.shops[sh].y-y)<Math.hypot(S.homes[hm].x*C+50-x,S.homes[hm].y*C+50-y)))h={k:'shop',i:sh};else if(hm>=0)h={k:'home',i:hm};else if(millAt(x,y))h={k:'mill'};else{const l=lineAt(x,y);if(l)h={k:'line',...l}}
   press={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,h,mv:false}});
 cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
   if(pinch&&ptr.size>=2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;auto=false;cam.x-=(x-pinch.x)/cam.z;cam.y-=(y-pinch.y)/cam.z;zoomAt(x,y,d/(pinch.d||1));pinch={d,x,y};return}
-  if(!press)return;if(!press.mv&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>7){press.mv=true;const h=press.h;if(h&&!S.place&&h.k!='alert'&&h.k!='mill'&&!(h.k=='shop'&&S.shops[h.i].lost)){draft=begin(h);if(!draft)press.dead=true}}
-  if(press.mv){if(draft)drag(...toW(e.clientX,e.clientY));else if(!press.dead){auto=false;cam.x-=(e.clientX-press.lx)/cam.z;cam.y-=(e.clientY-press.ly)/cam.z;fix()}}press.lx=e.clientX;press.ly=e.clientY});
-function up(e,cancel){if(!ptr.delete(e.pointerId))return;if(pinch){if(ptr.size<2){pinch=null;press=null}return}const p=press;press=null;if(!p)return;if(cancel){draft=null;target=-1;return}
+  if(!press)return;if(!press.mv&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>7){press.mv=true;const h=press.h;if(h&&!S.place&&h.k!='alert'&&h.k!='mill'&&!(h.k=='shop'&&S.shops[h.i].lost))draft=begin(h)}
+  if(press.mv){if(draft)drag(...toW(e.clientX,e.clientY));else{auto=false;goal=null;cam.x-=(e.clientX-press.lx)/cam.z;cam.y-=(e.clientY-press.ly)/cam.z;fix()}}press.lx=e.clientX;press.ly=e.clientY});
+function up(e,cancel){if(!ptr.delete(e.pointerId))return;if(pinch){const[a,b]=[...ptr.values()];if(b)pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};else{pinch=null;press=a?{x:a[0],y:a[1],lx:a[0],ly:a[1],h:null,mv:true}:null}return}const p=press;press=null;if(!p)return;if(cancel){draft=null;target=-1;return}
   if(p.mv){if(draft)drop();return}const h=p.h;if(S.place=='home'){const[x,y]=toW(p.x,p.y);if(!placeHome(x/C|0,y/C|0)){say('Tap one of the green blocks.');note(150,.05,.2)}dirtyUI=1;return}if(S.place){if(!(h&&h.k=='shop'&&setHub(h.i)))say('Tap an open café to give it bikes.');dirtyUI=1;return}if(arm){const q=toW(p.x,p.y),r=armK=='route'?shopAt(...q):vanAt(...q);if(r<0){arm=0;$('note').className=''}else if(armK=='route')giveRoute(r);else giveVan(r);return}if(!h){sel=-1;closeSheet();return}
   if(h.k=='alert'){const s=S.shops[h.i];auto=false;fly(s.x,s.y);openSheet('shop',h.i)}else if(h.k=='home')openSheet('home',h.i);else if(h.k=='mill')openBench(S.homes[0].bl);else if(h.k=='shop')openSheet('shop',h.i);else openSheet('route',h.r)}
 cv.addEventListener('pointerup',e=>up(e));cv.addEventListener('pointercancel',e=>up(e,1));
@@ -495,7 +497,7 @@ let last=0,hudT=0,saveT=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;T+=dt;
   if(bench>=0||!playing)return; // la tostaduría tapa el mapa: no hay nada que mover ni pintar
   if(playing&&speed&&!S.over){let left=dt*speed;while(left>1e-6){const q=Math.min(.05,left);step(q);left-=q}}
-  if(goal&&!draft&&!press){const f=calm?1:1-Math.exp(-dt*(goal.slow?1.8:5));cam.x+=(goal.x-cam.x)*f;cam.y+=(goal.y-cam.y)*f;cam.z+=(goal.z-cam.z)*f;if(Math.hypot(goal.x-cam.x,goal.y-cam.y)<1&&Math.abs(goal.z-cam.z)<.002)goal=null;fix()}
+  if(goal&&!draft&&!press&&!pinch){goal.z=clamp(goal.z,minZ,2);const a=cw/dpr/2/goal.z,b=ch/dpr/2/goal.z;goal.x=clamp(goal.x,a,W-a);goal.y=clamp(goal.y,b,H-b);const f=calm?1:1-Math.exp(-dt*(goal.slow?1.8:5));cam.x+=(goal.x-cam.x)*f;cam.y+=(goal.y-cam.y)*f;cam.z+=(goal.z-cam.z)*f;if(Math.hypot(goal.x-cam.x,goal.y-cam.y)<1&&Math.abs(goal.z-cam.z)<.002)goal=null;fix()}
   if(draft&&press){const m=40,x=press.lx,y=press.ly,w=innerWidth,h=innerHeight,a=x<m?x-m:x>w-m?x-w+m:0,b=y<m?y-m:y>h-m?y-h+m:0;if(a||b){auto=false;goal=null;cam.x+=a*dt*9/cam.z;cam.y+=b*dt*9/cam.z;fix();drag(...toW(x,y))}}
   draw(dt);if(playing&&now-hudT>120){hudT=now;hud()}if(playing&&now-saveT>12000){saveT=now;save()}}
 function boot(){resize();addEventListener('resize',()=>{resize();if(playing&&auto)frameCity();if(!playing)slideTo(pickC);if(bench>=0)benchLive();dirtyUI=1});bakeBase();show('start',true);const lc=store.get('city');pick_(CIDS.includes(lc)&&openC(lc)?lc:'lon');requestAnimationFrame(frame)}
