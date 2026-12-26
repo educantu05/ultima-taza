@@ -39,15 +39,26 @@ const pick=a=>a[Math.random()*a.length|0];
 
 /* --- tostadurías --- */
 const mkHome=([x,y])=>({x,y,d:doorOf(x,y),n:area(x,y)[0],bl:0,heat:1,green:48,stock:6,prog:0,old:0,drums:1});
-function newGame(id){loadCity(id||CT.id);S={v:2,city:CT.id,bikes:[],place:null,t:0,mt:0,month:0,cups:0,lost:0,over:false,homes:[mkHome(HOMES[0])],blends:[{mix:[[0,100]],roast:3}],mill:null,fresh:0,beans:[0],
-  shops:[],routes:RCOL.map(()=>({on:false,home:0,stops:[]})),routeMax:CT.start,vans:[],vanMax:CT.start,up:{cap:0,speed:0,cold:0,shelf:0,store:0},
+function newGame(id){loadCity(id||CT.id);S={v:2,city:CT.id,bikes:[],place:null,t:0,mt:0,month:0,cups:0,lost:0,over:false,homes:HOMES.slice(0,CT.open||1).map(mkHome),blends:[{mix:[[0,100]],roast:3}],mill:null,fresh:0,beans:[0],sacks:{},
+  shops:[],routes:RCOL.map(()=>({on:false,home:0,stops:[]})),routeMax:CT.start,vans:[],vanMax:CT.start,up:{cap:0,speed:0,cold:0,shelf:0,store:0,sack:0},
   taste:[0,1,2].map(()=>Math.random()),spawnT:.3,evT:60,ev:null,cards:null,market:null,first:0};
-  shut.fill(0);flushPaths();geo=[];S.mill=millSpot();return S}
+  shut.fill(0);flushPaths();geo=[];S.mill=millSpot();
+  if(CT.gad=='sacks'){addSacks(7,70);S.blends.push({mix:[[0,55],[7,45]],roast:3});S.homes[0].bl=1}return S}
 /* la Blend House: la cuadra libre a la orilla del agua más cercana a la primera tostaduría */
 function millSpot(){const h=HOMES[0];let b=null,m=1e9;for(let y=3;y<GH-3;y++)for(let x=3;x<GW-3;x++){if(cell[ci(x,y)]!='lot'||bank(x*C+50,y*C+50)>125)continue;const d=Math.hypot(x-h[0],y-h[1]);
     if(d>=m||Math.hypot(x-CT.first[0],y-CT.first[1])<2.9||HOMES.some(k=>Math.hypot(k[0]-x,k[1]-y)<2)||S.shops.some(s=>Math.hypot(s.cx-x,s.cy-y)<1.9))continue;const o=doorOf(x,y);if(o<0||!path(o,S.homes[0].d))continue;m=d;b=[x,y,o]}return b}
+/* --- Istanbul: los granos finos llegan en costales y se acaban. S.sacks[b] = tazas que quedan de ese grano.
+   Lo que falte en un blend lo cubre el Cerrado, que nunca se acaba: la calidad baja sola, nada se detiene. --- */
+const limited=b=>CT.gad=='sacks'&&BEANS[b].q>2, left=b=>limited(b)?S.sacks[b]||0:1/0, out=b=>left(b)<1;
+const sackOf=b=>Math.round(CT.sack[BEANS[b].q]*(1+.12*S.month)*(1+.4*(S.up.sack||0))/5)*5;
+function addSacks(b,n){if(!S.beans.includes(b))S.beans.push(b);if(limited(b))S.sacks[b]=(S.sacks[b]||0)+n}
+function inJar(B){if(!B.mix.some(m=>out(m[0])))return B.mix;const o=B.mix.filter(m=>!out(m[0])).map(m=>m.slice()),n=100-o.reduce((a,m)=>a+m[1],0),c=o.find(m=>!m[0]);if(c)c[1]+=n;else o.push([0,n]);return o}
+const dry=B=>B.mix.map(m=>m[0]).filter(out);
+/* tazas que aún salen de un blend antes de que se le acabe un grano */
+const lasts=B=>Math.floor(Math.min(...B.mix.map(m=>left(m[0])*100/m[1])));
+function useBeans(B,n){for(const[b,p]of B.mix)if(limited(b)&&!out(b)){S.sacks[b]=Math.max(0,S.sacks[b]-n*p/100);if(out(b)){S.sacks[b]=0;emit('dry',b)}}}
 /* lo que da un blend por sí solo: calidad, tueste ideal, frescura y ritmo */
-function blendOf(B){let s=0,i=0;const t={hardy:0,quick:0,lasting:0,rich:0,bright:0};for(const[b,p]of B.mix){s+=BEANS[b].s*p/100;i+=BEANS[b].i*p/100;t[BEANS[b].t]+=p/100}
+function blendOf(B){let s=0,i=0;const t={hardy:0,quick:0,lasting:0,rich:0,bright:0};for(const[b,p]of inJar(B)){s+=BEANS[b].s*p/100;i+=BEANS[b].i*p/100;t[BEANS[b].t]+=p/100}
   const off=Math.max(0,Math.abs(B.roast-i)-.5);return{t,raw:s,ideal:Math.round(i),q:clamp(Math.round(s-4*off**1.4*(1-.7*t.bright)),1,100),peak:14+8*S.up.cold+12*t.lasting+KEEP[B.roast],pace:(1+.45*t.quick)*(1-.006*(s-48)),rich:1+.3*t.rich}}
 const mixOf=h=>S.blends[h.bl];
 /* lo que sale de una tostaduría: su blend con su fuego */
@@ -55,8 +66,9 @@ function brewOf(h){const b=blendOf(mixOf(h)),f=HEAT[h.heat];return{...b,q:clamp(
 const batch=h=>6*h.drums;
 const cup=h=>{const b=brewOf(h);return{r:mixOf(h).roast,q:b.q,p:b.peak,v:b.rich}}; // lo que se lleva cada furgoneta
 /* calidad que pide un café: según su tipo, su barrio y el avance del año */
-const ask=s=>Math.min(86,Math.round(KIND[s.k].ask+s.w*6+S.month*1.6));
-const fit=(c,s)=>clamp(1-(ask(s)-c.q)*.025,.35,1);
+const ask=s=>Math.min(86,Math.round((CT.ask||KIND.map(k=>k.ask))[s.k]+s.w*6+S.month*(CT.rise||1.6)));
+/* cuánto rinde un café en cada lugar. En Istanbul los tasting rooms regresan lo que no llega a su marca */
+const picky=s=>CT.gad=='sacks'&&s.k==2, fit=(c,s)=>picky(s)&&c.q<ask(s)?0:clamp(1-(ask(s)-c.q)*.025,.35,1);
 /* blends guardados: hasta cinco; uno en uso no se borra */
 const MAXB=5;
 function newBlend(from){if(S.blends.length>=MAXB)return -1;const b=S.blends[from]||S.blends[0];S.blends.push({mix:b.mix.map(m=>m.slice()),roast:b.roast});return S.blends.length-1}
@@ -99,7 +111,7 @@ function spawn(){if(S.shops.filter(s=>!s.lost).length>=MAXSHOPS)return;
     let m=99;for(const s of S.shops)m=Math.min(m,Math.hypot(s.cx-x,s.cy-y));for(const k of hs)m=Math.min(m,Math.hypot(k.x-x,k.y-y));if(S.mill)m=Math.min(m,Math.hypot(S.mill[0]-x,S.mill[1]-y));if(m<1.9)continue;
     let l=1e9;for(const k of hs){const w=path(k.d,d);if(w)l=Math.min(l,w.len)}if(l>(R+2.5)*140)continue;
     const v=-Math.abs(m-2.9)+Math.random()*3;if(v>bv){bv=v;best=[x,y]}}
-  if(!best)return;const z=Math.random(),k=n<3?1:S.month>=3&&z<.12+Math.min(.16,S.month*.012)?2:z>.7?0:1;placeShop(...best,k,tasteFor(...best))}
+  if(!best)return;const z=Math.random(),k=CT.fine&&n?CT.fine.includes(area(...best)[0])?(z<(n<4?1:.55)?2:1):z<.5?0:1:n<3?1:S.month>=3&&z<.12+Math.min(.16,S.month*.012)?2:z>.7?0:1;placeShop(...best,k,tasteFor(...best))}
 function loseShop(i){const s=S.shops[i];s.lost=true;s.a=1;s.tb=0;s.near=[];S.lost++;for(let r=0;r<S.routes.length;r++)if(S.routes[r].on&&S.routes[r].stops.includes(i))setStops(r,S.routes[r].stops.filter(k=>k!=i));
   emit('lost',i);if(S.lost>=3){S.over=true;emit('over')}}
 
@@ -165,7 +177,8 @@ function loading(v,dt){for(const o of S.vans)if(o.r==v.r&&o.load){if(o!=v)return
   if(v.g>=vanCap()||(v.g>0&&v.lt>1.2)){v.load=0;v.dir=1;v.n=1;v.age=h.old;v.lt=0}}
 function arrive(v){const R=S.routes[v.r];if(v.n==0){const h=S.homes[R.home];if(v.g&&v.b&&fresh(v.age,v.b.p)>.8)h.stock=Math.min(stockCap(h),h.stock+v.g);v.g=0;v.load=1;v.lt=0;v.dir=1;v.wait=.3;return}
   const i=R.stops[v.n-1],s=S.shops[i];
-  if(s&&!s.lost&&v.g>0){const cap=shopCap(s),f=fresh(v.age,v.b.p),m=fit(v.b,s),val=f*m*v.b.v;let others=1;if(v.dir>0)for(let q=v.n;q<R.stops.length;q++){const o=S.shops[R.stops[q]];if(!o.lost&&o.num<shopCap(o)-1)others++}
+  if(s&&!s.lost&&v.g>0&&!fit(v.b,s)){s.m=0;s.q100=v.b.q;v.wait=.5;emit('sent',i)}
+  else if(s&&!s.lost&&v.g>0){const cap=shopCap(s),f=fresh(v.age,v.b.p),m=fit(v.b,s),val=f*m*v.b.v;let others=1;if(v.dir>0)for(let q=v.n;q<R.stops.length;q++){const o=S.shops[R.stops[q]];if(!o.lost&&o.num<shopCap(o)-1)others++}
     const q=Math.min(v.g,Math.ceil(v.g/others),Math.floor((cap-s.num)/Math.max(val,.7)+.6));if(q>0){v.g-=q;s.num=Math.min(cap,s.num+q*val);s.f=f;s.m=m;s.q100=v.b.q;s.b=v.b;v.wait=.3+.06*q;
       const was=s.open;if(!s.open){s.open=true;s.a=0}emit('drop',{i,got:q,f,r:v.r,first:!was});if(!S.first){S.first=1;S.spawnT=14;S.mk=6}}}
   if(v.dir>0&&(v.n>=R.stops.length||v.g==0))v.dir=-1;v.n+=v.dir}
@@ -200,6 +213,7 @@ const CARDS={
  store:{n:'Roastery storage',d:'Every roastery keeps more roasted coffee fresh.',w:1.8,ok:()=>(S.up.store||0)<3&&S.month>1,go(){S.up.store=(S.up.store||0)+1}},
  home:{n:'New roastery',d:'Opens across town. Pick its blend, and draw a new route.',w:3,ok:()=>S.homes.length<5&&S.month>=3,go(){let bv=-1,bh;for(const h of HOMES){if(S.homes.some(k=>k.x==h[0]&&k.y==h[1]))continue;let v=0;for(const s of S.shops)if(!s.lost){const d=Math.hypot(s.cx-h[0],s.cy-h[1]);if(d<Math.min(...S.homes.map(k=>Math.hypot(s.cx-k.x,s.cy-k.y))))v++}if(v>bv){bv=v;bh=h}}
    S.homes.push(mkHome(bh));S.routeMax=Math.min(7,S.routeMax+1);S.vanMax++;emit('home',S.homes.length-1)}},
+ sack:{n:'Bigger sacks',d:'Every sack from now on holds 40% more beans.',w:2.6,ok:()=>CT.gad=='sacks'&&(S.up.sack||0)<2,go(){S.up.sack=(S.up.sack||0)+1}},
  hub:{n:'Bike hub',d:'Pick a café. Its bikes supply its neighbours, and its route can run one more van.',w:4,ok:()=>CT.gad=='hub'&&S.shops.filter(s=>s.hub&&!s.lost).length<6&&S.shops.some(s=>s.open&&!s.lost&&!s.hub),go(){S.place='hub'}},
  back:{n:'Win one back',d:'Titan gives up one of your cafés.',w:2.6,ok:()=>S.lost>0,go(){winBack(S.shops.map((s,i)=>i).filter(i=>S.shops[i].lost).sort((a,b)=>(S.shops[b].tb||0)-(S.shops[a].tb||0))[0])}}};
 /* si a alguna tostaduría ya no le alcanza, el barco siempre ofrece otro tambor */
@@ -211,9 +225,10 @@ function deal(){const o=Object.keys(CARDS).filter(k=>CARDS[k].ok()),r=[];
 /* Amsterdam regala un hub cada cuatro meses; se coloca al cerrar el barco */
 const gift=()=>{if(S.gift&&CARDS.hub.ok()){S.place='hub'}S.gift=0};
 function choose(k){CARDS[k].go();S.cards=null;gift();fillVans();emit('vans')}
-function market(){const o=BEANS.map((b,i)=>i).filter(i=>!S.beans.includes(i)),max=S.month<3?4:5,l=o.filter(i=>BEANS[i].q<=max),r=[];while(r.length<3&&l.length)r.push(l.splice(Math.random()*l.length|0,1)[0]);return r.length==3?r:null}
-function buy(l){S.beans.push(...l);S.market=null;gift();S.fresh=1;emit('beans')}
-function newMonth(){S.month++;if(CT.gad=='hub'&&S.month%4==1)S.gift=1;if(S.vanMax<vanRoom())S.vanMax++;fillVans();if(S.month%3==1&&S.month>1)S.market=market();if(!S.market)S.cards=deal();emit('month')}
+function market(){if(CT.gad=='sacks'){const l=BEANS.map((b,i)=>i).filter(i=>limited(i)&&(BEANS[i].q<5||S.month>1)),r=[];while(r.length<3)r.push(l.splice(Math.random()*l.length|0,1)[0]);return r}
+  const o=BEANS.map((b,i)=>i).filter(i=>!S.beans.includes(i)),max=S.month<3?4:5,l=o.filter(i=>BEANS[i].q<=max),r=[];while(r.length<3&&l.length)r.push(l.splice(Math.random()*l.length|0,1)[0]);return r.length==3?r:null}
+function buy(l){for(const b of l)addSacks(b,limited(b)?sackOf(b):0);S.market=null;gift();S.fresh=1;emit('beans');if(S.then){S.then=0;S.cards=deal();emit('month')}}
+function newMonth(){S.month++;if(CT.gad=='hub'&&S.month%4==1)S.gift=1;if(S.vanMax<vanRoom())S.vanMax++;fillVans();if(CT.gad=='sacks'||S.month%3==1&&S.month>1)S.market=market();if(CT.gad=='sacks')S.then=1;if(!S.market)S.cards=deal();emit('month')}
 
 /* --- tostar por lotes: el grano verde llega en carrito desde la Blend House; pasada la marca, lo tostado se hace viejo --- */
 const cartLen=h=>{const w=path(S.mill[2],h.d);return w?w.len:2000};
@@ -221,7 +236,7 @@ const roof=h=>h.heat?stockCap(h):freshMark(h);
 const resting=h=>h.stock>=roof(h)-.5;
 function roastStep(h,dt){const cap=stockCap(h),mk=freshMark(h);
   if(h.cart!=null){h.cart+=230*dt;if(h.cart>=cartLen(h)){h.cart=null;h.green=greenCap(h)}}else if(h.green<greenCap(h)*.6)h.cart=0;
-  if(!resting(h)&&h.green>=1&&(h.prog+=homeRate(h)*dt/batch(h))>=1){h.prog=0;const n=Math.max(0,Math.min(batch(h),h.green,Math.ceil(roof(h)-h.stock)));h.old*=h.stock/(h.stock+n||1);h.stock+=n;h.green-=n;emit('batch',h)}
+  if(!resting(h)&&h.green>=1&&(h.prog+=homeRate(h)*dt/batch(h))>=1){h.prog=0;const n=Math.max(0,Math.min(batch(h),h.green,Math.ceil(roof(h)-h.stock)));h.old*=h.stock/(h.stock+n||1);h.stock+=n;h.green-=n;useBeans(mixOf(h),n);emit('batch',h)}
   if(h.stock>mk)h.old=Math.min(16,h.old+dt*(.3+.7*(h.stock-mk)/(cap-mk)))}
 
 /* --- reloj --- */

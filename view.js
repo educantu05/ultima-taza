@@ -59,7 +59,7 @@ const fly=(x,y,z)=>{goal={x,y,z:z||cam.z}};
 const startZ=()=>innerWidth<640?.6:clamp(Math.min(innerWidth/1300,innerHeight/640),.55,1.1);
 const mark=()=>clamp(.6/cam.z,1,1.75);
 function frameCity(){let a=1e9,b=1e9,c=-1e9,d=-1e9;const p=(x,y)=>{a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)};for(const h of S.homes)p(h.x*C+50,h.y*C+50);if(S.mill)p(S.mill[0]*C+50,S.mill[1]*C+50);for(const s of S.shops)if(!s.lost)p(s.x,s.y);
-  const w=innerWidth,h=innerHeight,z=clamp(Math.min((w-70)/(c-a+1),(h-150)/(d-b+1)),Math.max(minZ,.3),startZ());goal={x:(a+c)/2,y:(b+d)/2-28/z,z,slow:1}}
+  const w=innerWidth,h=innerHeight,z=clamp(Math.min((w-(CT.open?120:70))/(c-a+1),(h-150)/(d-b+1)),Math.max(minZ,.3),startZ());goal={x:(a+c)/2,y:(b+d)/2-28/z,z,slow:1}}
 
 /* ---------- SONIDO ---------- */
 let ac=null,mute=store.get('mute')=='1',lastN=0;
@@ -69,10 +69,10 @@ const PENTA=[261.6,293.7,329.6,392,440,523.3,587.3,659.3];
 
 /* ---------- AVISOS DE LA SIMULACIÓN ---------- */
 const GREEN='#3f8a63',fx=[],rpath=[];let noteT=0,dirtyUI=1;
-function say(m,bad,at=-1){const n=$('note');n.textContent=m;n.className='on'+(bad?' bad':'')+(at>=0?' go':'');n.at=at;noteT=T+(at>=0?6.5:4.2)}
+function say(m,bad,at=-1){const n=$('note');n.textContent=m;const go=at!=-1;n.className='on'+(bad?' bad':'')+(go?' go':'');n.at=at;noteT=T+(go?6.5:4.2)}
 /* el aviso de Titan y los puntos rojos llevan al café perdido */
 const visit=i=>{if(!playing||S.over||S.place||!S.shops[i]||!S.shops[i].lost)return;$('note').className='';openSheet('shop',i)};
-$('note').onclick=()=>{if($('note').className.includes('go'))visit($('note').at)};
+$('note').onclick=()=>{const n=$('note');if(!n.className.includes('go'))return;if(n.at!='mill')visit(n.at);else if(playing&&!S.over&&!S.place)openBench(n.bl)};
 $('lives').onclick=()=>{const l=S.shops.map((s,i)=>i).filter(i=>S.shops[i].lost),q=sheet&&sheet.k=='shop'?l.indexOf(sheet.i):-1;if(l.length)visit(l[(q+1)%l.length])};
 /* encuadra el café de Titan y a sus vecinos en el espacio que deja libre el panel */
 function frameTitan(i){const o=S.shops[i],l=[o,...nearOf(i).map(j=>S.shops[j])],r=$('sheet').getBoundingClientRect(),side=innerHeight<500,X0=36,X1=(side?r.left:innerWidth)-36,Y0=safeT+22,Y1=(side?innerHeight:r.top)-36;
@@ -82,16 +82,19 @@ window.onSim=(k,a)=>{
   if(a&&a.r==-1)a.c='#3f8a63';
   if(k=='drop'){const s=S.shops[a.i];if(a.first){fx.push({x:s.x,y:s.y,t:T,c:a.c||RCOL[a.r],big:1});[0,1,2].forEach(i=>setTimeout(()=>note(PENTA[(a.i+i*2)%8],.05,.5),i*80))}else{fx.push({x:s.x,y:s.y,t:T,c:a.c||RCOL[a.r]});note(PENTA[(a.i*3+a.got)%8],.035)}}
   else if(k=='batch'){a.puff=T}
-  else if(k=='shop'&&playing){note(523,.045,.6);const s=S.shops[a];fx.push({x:s.x,y:s.y,t:T,c:RED,big:1});if(auto)frameCity();if(s.k==2&&S.shops.filter(q=>q.k==2).length==1)say(`A tasting room. It asks for quality ${ask(s)}.`)}
+  else if(k=='shop'&&playing){note(523,.045,.6);const s=S.shops[a];fx.push({x:s.x,y:s.y,t:T,c:RED,big:1});if(auto)frameCity();if(s.k==2&&S.shops.filter(q=>q.k==2).length==1)say(picky(s)?`A tasting room. It only takes quality ${ask(s)} or more.`:`A tasting room. It asks for quality ${ask(s)}.`)}
   else if(k=='lost'){say(S.lost<3?`Titan took ${S.shops[a].n}. Tap to win it back.`:`Titan took ${S.shops[a].n}.`,1,S.lost<3?a:-1);note(130,.12,1,'sawtooth');dirtyUI=1;if(sheet&&sheet.k=='shop'&&sheet.i==a)closeSheet()}
   else if(k=='back'){const s=S.shops[a],m=onRoute(a)?`${s.n} is yours again.`:`${s.n} is yours again. Draw a route to it.`;fx.push({x:s.x,y:s.y,t:T,c:GREEN,big:1});[0,2,4,7].forEach((q,i)=>setTimeout(()=>note(PENTA[q],.05,.5),i*90));dirtyUI=1;if(S.cards)pend=m;else{say(m);save()}if(sheet&&sheet.k=='shop'&&sheet.i==a)openSheet('shop',a)}
+  /* Istanbul: se acabó un grano, o un tasting room regresó el café */
+  else if(k=='dry'){const i=S.blends.findIndex((B,j)=>B.mix.some(m=>m[0]==a)&&S.homes.some(h=>h.bl==j));if(i>=0){say(`No ${BEANS[a].n} left. Cerrado fills in. Tap to change the blend.`,1,'mill');$('note').bl=i;note(196,.07,.6)}}
+  else if(k=='sent'){const s=S.shops[a];if(!(s.st>S.t)){s.st=S.t+40;say(`${s.n} sent back coffee of ${s.q100}. It takes ${ask(s)} or more.`,1);note(196,.07,.6)}}
   else if(k=='grow'){const s=S.shops[a];fx.push({x:s.x,y:s.y,t:T,c:'#3f8a63',big:1});note(784,.045,.6);if(!S.grew){S.grew=1;say(`${s.n} is growing. It will sell more cups.`)}}
   else if(k=='geo'){rpath[a]=null;dirtyUI=1;if(sheet&&sheet.k=='route'&&!S.routes[sheet.i].on)closeSheet()}
   else if(k=='hub'){const s=S.shops[a];fx.push({x:s.x,y:s.y,t:T,c:'#3f8a63',big:1});[0,2,4].forEach((q,i)=>setTimeout(()=>note(PENTA[q],.05,.4),i*90));say(`${s.n} now has bikes. Keep it well stocked.`);save()}
   else if(k=='bridge')bikeG.clear();
   else if(k=='event')say(a.m,a.k!='rush');
   else if(k=='home'){pend=`${S.homes[a].n} Roastery is open. Tap it to pick its blend.`;if(auto)frameCity();else{const h=S.homes[a];fly(h.x*C+50,h.y*C+50)}}
-  else if(k=='beans')pend='New beans. Blend them at the Blend House by the river.';
+  else if(k=='beans')pend=CT.gad=='sacks'?'New sacks are at the Blend House.':'New beans. Blend them at the Blend House by the river.';
   else if(k=='month'){save();boatIn()}
   else if(k=='over')gameOver()};
 let pend='';
@@ -233,12 +236,13 @@ const flame=n=>`<svg viewBox="0 0 14 18" aria-hidden="true"><path d="M7 1c1 4 6 
 const meter=(i,n)=>`<div id="${i}"><span>${n}</span><span class="meter"><i></i><u></u></span><b></b></div>`;
 /* v = lleno de 0 a 1, m = marca (o null), t = texto, c = clase de color */
 const gauge=(id,v,m,t,c)=>{const e=$(id),q=e.children[1];q.firstChild.style.width=clamp(v,0,1)*100+'%';q.lastChild.style.display=m==null?'none':'';if(m!=null)q.lastChild.style.left=clamp(m,0,1)*100+'%';if(e.lastChild.textContent!=t)e.lastChild.textContent=t;if(e.className!=c)e.className=c};
-function liveHome(h){const b=brewOf(h),B=mixOf(h),mk=freshMark(h),cap=stockCap(h),old=h.stock>mk+.5,n=h.stock|0,key=S.blends.map((q,j)=>blendOf(q).q+JSON.stringify(q)).join()+h.bl;
+function liveHome(h){const b=brewOf(h),B=mixOf(h),dr=dry(B),ls=lasts(B),mk=freshMark(h),cap=stockCap(h),old=h.stock>mk+.5,n=h.stock|0,key=S.blends.map((q,j)=>blendOf(q).q+JSON.stringify(q)).join()+h.bl;
   if(sheet.pb!=key){sheet.pb=key;$('hI').innerHTML=houseI(B.roast);const x=$('pb').scrollLeft;$('pb').innerHTML=S.blends.map((q,j)=>`<button data-a="bl" data-b="${j}" class="${j==h.bl?'on':''}" aria-pressed="${j==h.bl}">${jarI(q)}${brewName(q)}<b>${blendOf(q).q}</b></button>`).join('')+'<button class="ed" data-a="mill">Edit blends</button>';$('pb').scrollLeft=x}
   gauge('mQ',b.q/100,null,b.q+' / 100','');gauge('mR',h.stock/cap,mk/cap,n+' / '+cap,old?'warn':'');gauge('mG',h.green/greenCap(h),null,(h.green|0)+' / '+greenCap(h),'plain');
   for(const e of $('sheet').querySelectorAll('[data-a=heat]')){const on=+e.dataset.h==h.heat;e.className=on?'on':'';e.setAttribute('aria-pressed',on)}
   const w=resting(h);set('hS',$('hS'),h.green<1?'Waiting for green beans':w?'Resting, the shelves are full':`${Math.min(batch(h),h.green|0)} cups every ${Math.max(1,Math.round(batch(h)/homeRate(h)))} s`);
-  set('sub',$('sub'),old?'Past the mark, coffee gets old.':h.heat==0?'Low heat adds 4 quality and stops at the mark.':h.heat==2?'High heat is fast, but costs 8 quality.':'Everything roasted is fresh.');$('sub').className=old?'bad':''}
+  set('sub',$('sub'),dr.length?`No ${names_(dr)} left. Cerrado fills in.`:old?'Past the mark, coffee gets old.':h.heat==0?'Low heat adds 4 quality and stops at the mark.':h.heat==2?'High heat is fast, but costs 8 quality.':ls<1/0?`Fine beans for ${ls} more cups.`:'Everything roasted is fresh.');$('sub').className=old||dr.length?'bad':''}
+const names_=l=>l.map(b=>BEANS[b].n).join(' or ');
 const TITAN='<svg class="tt" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#8a849c"/><path d="M8 9.800h16M16 9.800V25" stroke="#fff" stroke-width="3.600"/></svg>';
 function openSheet(k,i){sheet={k,i};let h='';if(k=='route'){sel=i;const R=S.routes[i],u=`<u style="background:${RCOL[i]}"></u>`;h=`<header><h2>${RNAME[i]} route</h2>${X_}</header><div class="lineup">${houseI(mixOf(S.homes[R.home]).roast)}${R.stops.map(j=>u+symI(S.shops[j].k,'#fff')).join('')}</div><p id="sub"></p><div class="row"><div class="step"><button data-a="vm" aria-label="Move a van away">−</button><b id="rv"></b><button data-a="vp" aria-label="Bring a van here">+</button></div><button class="btn" data-a="del">Remove</button></div>`}
   else if(k=='home'){sel=-1;const h_=S.homes[i];h=`<header><div class="hh"><span id="hI"></span><div><h2>${h_.n} Roastery</h2><p id="hS"></p></div></div>${X_}</header>
@@ -252,9 +256,9 @@ function liveSheet(){if(!sheet)return;const el=$('sheet');
   if(sheet.k=='route'){if(!geo[sheet.i])return;const n=vansOn(sheet.i),R=S.routes[sheet.i],a=geo[sheet.i].len/vanSpeed(),p=brewOf(S.homes[R.home]).peak;set('rv',$('rv'),n+(n==1?' van':' vans'));set('sub',$('sub'),a<=p?'Fresh all the way to the last stop.':'The last stop gets stale coffee.');$('sub').className=a<=p?'':'bad';el.querySelector('[data-a=vm]').disabled=n<2||S.routes.filter(r=>r.on).length<2;return}
   if(sheet.k=='home')return liveHome(S.homes[sheet.i]);
   const s=S.shops[sheet.i];if(s.lost)return liveTitan(s);const on=onRoute(sheet.i)||CT.gad=='hub'&&hubOf(sheet.i)>=0;let t='',bad=1;const a=ask(s),cp=shopCap(s);
-  if(!s.open){t=on?'Opens with its first delivery.':'Draw a route here to open it.';bad=0}else if(!on)t='Draw a route here to keep it stocked.';else if(s.num<=0)t='Out of coffee.';else if(s.q100&&s.q100<a-3)t=`Better coffee would last longer here.`;else if(s.f<.8)t='Coffee arrives stale.';
+  if(!s.open){t=picky(s)&&s.q100&&s.q100<a?'It sent that coffee back.':on?'Opens with its first delivery.':'Draw a route here to open it.';bad=0}else if(!on)t='Draw a route here to keep it stocked.';else if(s.num<=0)t='Out of coffee.';else if(picky(s)&&s.q100&&s.q100<a)t=`It sent that coffee back.`;else if(s.q100&&s.q100<a-3)t=`Better coffee would last longer here.`;else if(s.f<.8)t='Coffee arrives stale.';
   else{bad=0;if(s.hub){const n=reach(sheet.i).length;t=n?`Its bikes reach ${n} café${n>1?'s':''}.`:'No cafés within reach of its bikes yet.'}}
-  set('sub',$('sub'),t);$('sub').className=bad?'bad':'';set('mA',$('mA'),`Asks for quality ${a} or more.`);gauge('mQ',(s.q100||0)/100,a/100,s.q100?s.q100+' / 100':'–',s.q100>=a?'':s.q100>=a-10?'warn':'bad');gauge('mF',s.q100?s.f:0,null,s.q100?Math.round(s.f*100)+'%':'–',s.f>=.8?'':s.f>=.6?'warn':'bad');gauge('mS',s.num/cp,null,Math.ceil(s.num)+' / '+cp,s.num<cp*.2?'bad':'')}
+  set('sub',$('sub'),t);$('sub').className=bad?'bad':'';set('mA',$('mA'),picky(s)?`Only takes quality ${a} or more.`:`Asks for quality ${a} or more.`);gauge('mQ',(s.q100||0)/100,a/100,s.q100?s.q100+' / 100':'–',s.q100>=a?'':s.q100>=a-10?'warn':'bad');gauge('mF',s.q100?s.f:0,null,s.q100?Math.round(s.f*100)+'%':'–',s.f>=.8?'':s.f>=.6?'warn':'bad');gauge('mS',s.num/cp,null,Math.ceil(s.num)+' / '+cp,s.num<cp*.2?'bad':'')}
 function liveTitan(s){const l=nearOf(sheet.i),n=l.filter(stocked).length,key=l.join();if(sheet.near!=key){sheet.near=key;$('near').innerHTML=l.map(j=>{const o=S.shops[j];return`<div>${symI(o.k,COF)}<b>${o.n}</b><span class="meter"><i></i></span></div>`}).join('')}
   l.forEach((j,q)=>{const o=S.shops[j],e=$('near').children[q],i=e.querySelector('.meter i');i.style.width=clamp(o.num/shopCap(o),0,1)*100+'%';e.className=stocked(j)?'ok':'bad'});
   $('tb').style.width=clamp(s.tb||0,0,1)*100+'%';
@@ -269,7 +273,8 @@ const dots=n=>`<b class="sc" aria-label="Quality ${n} of 100">${n}</b>`;
 const info=b=>{const q=BEANS[b];return`<div class="bi"><header><h3>${q.n}</h3><span>${q.c}</span><b class="sc">${q.s} / 100</b></header><p class="tr">${trait(q.t)}<span><b>${TRAIT[q.t].n}.</b> ${TRAIT[q.t].d}</span></p><p>Tastes of ${q.d.replace(', ',' and ')}. Up to ${CAP[q.q]}% of a blend, best at ${RN_[q.i].toLowerCase()} roast.</p></div>`};
 const tip=t=>{$('bplace').textContent=t||whoUses(bench);$('bplace').className=t&&!t.startsWith('Change')?'bad':''};
 const TIME=['Dawn','Morning','Golden','Midday','Dusk','Evening','Midnight'],MOOD={hardy:'Harbour',rich:'Velvet',quick:'Sprint',lasting:'Lantern',bright:'Garden'};
-const plain=h=>TIME[h.roast]+' '+MOOD[BEANS[h.mix.slice().sort((a,b)=>b[1]-a[1])[0][0]].t];
+/* el nombre sale del grano que más pesa; donde los finos se acaban, del más fino */
+const plain=h=>TIME[h.roast]+' '+MOOD[BEANS[h.mix.slice().sort((a,b)=>CT.gad=='sacks'?BEANS[b[0]].s-BEANS[a[0]].s:b[1]-a[1])[0][0]].t];
 /* dos blends parecidos se distinguen con un número */
 const brewName=h=>{const n=plain(h),k=S.blends.slice(0,Math.max(0,S.blends.indexOf(h))).filter(q=>plain(q)==n).length;return k?n+' '+(k+1):n};
 const whoUses=i=>{const l=S.homes.filter(h=>h.bl==i).map(h=>h.n);return l.length?'Roasting at '+(l.length>2?l.length+' roasteries':l.join(' and ')):'No roastery uses it yet'};
@@ -279,7 +284,7 @@ function openBench(i,from=-1){closeSheet();draft=null;press=null;bench=i;backTo=
   const spare=!S.homes.some(h=>h.bl==i)&&S.blends.length>1;
   $('tabs').innerHTML=S.blends.map((h,j)=>`<button data-h="${j}" class="${j==i?'on':''}">${jarI(h)}<span>${brewName(h)}</span></button>${j==i&&spare?'<button class="cut" data-cut="1">Remove</button>':''}`).join('')+(S.blends.length<MAXB?'<button data-new="1">+ New blend</button>':'');
   $('roast').innerHTML=ROAST.map((c,j)=>`<button data-r="${j}" aria-label="${RN_[j]} roast">${beanI(c)}</button>`).join('');
-  $('beans').innerHTML=S.beans.slice().sort((a,b)=>BEANS[b].s-BEANS[a].s).map(b=>{const q=BEANS[b];return`<button data-b="${b}" aria-label="${q.n}, quality ${q.s} of 100, up to ${CAP[q.q]}%, ${TRAIT[q.t].n}">${bag(b)}<span>${q.n}</span><small>${q.s} · max ${CAP[q.q]}%</small></button>`}).join('');
+  $('beans').innerHTML=S.beans.slice().sort((a,b)=>BEANS[b].s-BEANS[a].s).map(b=>{const q=BEANS[b];return`<button data-b="${b}" aria-label="${q.n}, quality ${q.s} of 100, up to ${CAP[q.q]}%, ${TRAIT[q.t].n}">${bag(b)}<span>${q.n}</span><small>${q.s} · max ${CAP[q.q]}%</small>${CT.gad=='sacks'?`<small class="lf${out(b)?' no':''}">${limited(b)?(left(b)|0)+' cups':'no limit'}</small>`:''}</button>`}).join('');
   $('bhouse').innerHTML=millI();$('bench').className='on';benchLayers();benchLive();$('tabs').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'})}
 function benchLayers(){const h=S.blends[bench];$('jar').innerHTML=h.mix.map((m,i)=>`<div class="lay" data-b="${m[0]}" data-l="${i}" style="background-color:${BEANS[m[0]].k};--d:${(h.mix.length-1-i)*.09}s"><i></i></div>`).join('')+h.mix.slice(1).map((m,i)=>`<button class="grip" data-g="${i}" aria-label="Drag to change the blend"></button>`).join('');
   $('labs').innerHTML=h.mix.map(m=>`<div><b>${BEANS[m[0]].n}</b><small>${trait(BEANS[m[0]].t)}${BEANS[m[0]].s} · max ${CAP[BEANS[m[0]].q]}%</small><em></em></div>`).join('');
@@ -291,7 +296,7 @@ function benchLive(){const h=S.blends[bench],b=blendOf(h),l=S.shops.filter(s=>!s
   for(const e of $('roast').children){const on=+e.dataset.r==h.roast;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)}
   const d=h.roast-b.ideal,loss=Math.round(b.raw)-b.q;$('rname').textContent=RN_[h.roast]+' roast';$('happy').textContent=loss<2?'Best for these beans':`${d<0?'Too light':'Too dark'}: ${loss} less quality`;
   if(memo.wish!=b.ideal){memo.wish=b.ideal;$('wish').innerHTML=ROAST.map((c,j)=>`<span>${j==b.ideal?'best':''}</span>`).join('')}
-  $('sQ').textContent=b.q;$('sF').textContent=Math.round(b.peak)+' seconds';$('sV').textContent=b.pace<.85?'Slow':b.pace<1.1?'Normal':'Fast';$('sR').textContent=l.length?`${n} of ${l.length}`:'None yet';tip('');
+  $('sQ').textContent=b.q;$('sF').textContent=Math.round(b.peak)+' seconds';if(CT.gad=='sacks'){const n=lasts(h),o=dry(h);$('sVt').textContent='beans for';$('sV').textContent=o.length?'0 cups':n<1/0?n+' cups':'No limit';$('sV').className=o.length?'bad':''}else{$('sVt').textContent='roasts';$('sV').className='';$('sV').textContent=b.pace<.85?'Slow':b.pace<1.1?'Normal':'Fast'}$('sR').textContent=l.length?`${n} of ${l.length}`:'None yet';tip('');
   /* cada etiqueta sigue a su capa sin encimarse con las demás */
   {const H=$('labs').clientHeight,n=h.mix.length,gap=Math.min(52,H/n);let a=0;const c=h.mix.map(m=>{const v=(a+m[1]/2)/100*H;a+=m[1];return v});for(let i=0;i<n;i++)c[i]=Math.max(c[i],i?c[i-1]+gap:gap/2);for(let i=n-1;i>=0;i--)c[i]=Math.min(c[i],i<n-1?c[i+1]-gap:H-gap/2);
     h.mix.forEach((m,i)=>{const e=$('labs').children[i];e.style.top=c[i]+'px';e.lastChild.textContent=m[1]+'%'})}}
@@ -328,12 +333,12 @@ function hud(){set('cup',$('cups'),S.cups.toLocaleString('en-GB')+(S.cups==1?' c
 /* ---------- PANTALLAS ---------- */
 const show=(i,v)=>$(i).classList.toggle('on',v);let took=[];
 function boatIn(){$('note').className='';draft=null;press=null;closeSheet();dirtyUI=1;const m=MONTHS[S.month%12];
-  if(S.market){took=[];$('markI').innerHTML=info(S.market[0]);$('markT').textContent=`Beans for ${m}`;$('mark').innerHTML=S.market.map(b=>{const q=BEANS[b];return`<button data-b="${b}" aria-pressed="false">${bag(b)}<h3 class="${q.n.length>10?'s':''}">${q.n}</h3>${dots(q.s)}<small>${trait(q.t)}${TRAIT[q.t].n}</small></button>`}).join('');marketBtn();show('market',true)}
+  if(S.market){took=[];$('markI').innerHTML=info(S.market[0]);$('markT').textContent=CT.gad=='sacks'?`The bazaar in ${m}`:`Beans for ${m}`;$('markP').textContent=CT.gad=='sacks'?'Take two sacks. When the beans run out, Cerrado fills in.':'Two stay, one goes back on the boat.';$('mark').innerHTML=S.market.map(b=>{const q=BEANS[b];return`<button data-b="${b}" aria-pressed="false">${bag(b)}<h3 class="${q.n.length>10?'s':''}">${q.n}</h3>${dots(q.s)}<small>${trait(q.t)}${TRAIT[q.t].n}</small>${CT.gad=='sacks'?`<small class="lf">+${sackOf(b)} cups</small>`:''}</button>`}).join('');marketBtn();show('market',true)}
   else if(S.cards){$('dealT').textContent=`${m} boat`;$('cards').innerHTML=S.cards.map(k=>`<button data-k="${k}">${cardArt(k)}<h3>${CARDS[k].n}</h3><p>${CARDS[k].d}</p></button>`).join('');show('deal',true)}}
 function marketBtn(){const b=$('takeB');b.disabled=took.length!=2;b.textContent=took.length==2?'Take these two':took.length?'Pick one more':'Pick two';for(const q of $('mark').children){const on=took.includes(+q.dataset.b);q.classList.toggle('on',on);q.classList.toggle('off',took.length==2&&!on);q.setAttribute('aria-pressed',on)}}
 $('mark').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.b;if(took.includes(i))took=took.filter(q=>q!=i);else{if(took.length>1)took.shift();took.push(i)}$('markI').innerHTML=info(i);note(PENTA[i%8],.04,.2);marketBtn()};
 const placeSay=()=>{if(S.place)pend='A bike hub for you. Tap a café to give it bikes.'};
-const after=()=>{dirtyUI=1;note(660,.06,.5);if(pend){say(pend);pend=''}save()};
+const after=()=>{dirtyUI=1;note(660,.06,.5);if(pend&&!S.cards){say(pend);pend=''}save()};
 $('takeB').onclick=()=>{if(took.length!=2||!S.market)return;buy(took);show('market',false);placeSay();after()};
 $('cards').onclick=e=>{const b=e.target.closest('button');if(!b||!S.cards)return;choose(b.dataset.k);show('deal',false);placeSay();after()};
 function gameOver(){const was_=CIDS.filter(openC).length,b=Math.max(S.cups,bestOf(CT.id)),rec=S.cups>=b&&S.cups>0;store.set(key('best',CT.id),b);store.del(key('save',CT.id));const nw=CIDS.filter(openC).length>was_&&CIDS.find(i=>CITIES[i].need&&CITIES[i].need[0]==CT.id);$('overT').textContent=`Titan took ${CT.n}`;$('overP').textContent=nw?`${CITIES[nw].n} is open. It plays by its own rules.`:rec?'Your best run so far.':'Best run: '+b.toLocaleString('en-GB')+' cups.';$('oC').textContent=S.cups.toLocaleString('en-GB');$('oM').textContent=S.month;closeSheet();draft=null;show('over',true);note(110,.12,1.5,'sawtooth')}
@@ -344,7 +349,7 @@ const saved=id=>{try{const o=JSON.parse(store.get(key('save',id)));return o&&o.v
 $('goNew').onclick=()=>{wake();enter()};$('goOn').onclick=()=>{wake();enter(saved(pickC))};$('again').onclick=()=>{pickC=CT.id;enter()};
 /* pantalla de inicio: un póster por ciudad; el que queda al centro es el elegido */
 const beansN=n=>`<span class="lv" role="img" aria-label="Difficulty ${n} of 5">${[1,2,3,4,5].map(q=>`<i class="${q<=n?'f':''}"></i>`).join('')}</span>`;
-function drawCars(){$('car').innerHTML=CIDS.map(id=>{const c=CITIES[id],ok=openC(id),b=bestOf(id);return`<button class="city${ok?'':' lk'}" data-c="${id}"><div class="pst">${poster(id)}${ok?'':'<svg class="pad" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.500"/><path d="M8 11V7.500a4 4 0 0 1 8 0V11"/></svg>'}</div><div class="cap"><h2>${c.n}</h2><p>${beansN(c.lv)}<span>${b?`Best ${b.toLocaleString('en-GB')} cups`:ok?'New':'Locked'}</span></p></div></button>`}).join('');$('pg').innerHTML=CIDS.map(()=>'<i></i>').join('')}
+function drawCars(){$('car').innerHTML=CIDS.map(id=>{const c=CITIES[id],ok=openC(id),b=bestOf(id);return`<button class="city${ok?'':' lk'}" data-c="${id}"><div class="pst">${poster(id)}${ok?'':'<svg class="pad" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.500"/><path d="M8 11V7.500a4 4 0 0 1 8 0V11"/></svg>'}</div><div class="cap"><h3>${c.fmt}</h3><h2>${c.n}</h2><p>${beansN(c.lv)}<span>${b?`Best ${b.toLocaleString('en-GB')} cups`:ok?'New':'Locked'}</span></p></div></button>`}).join('');$('pg').innerHTML=CIDS.map(()=>'<i></i>').join('')}
 function foot(id){pickC=id;const c=CITIES[id],ok=openC(id),go=ok&&!!saved(id);for(const e of $('car').children)e.classList.toggle('on',e.dataset.c==id);[...$('pg').children].forEach((e,i)=>e.classList.toggle('on',CIDS[i]==id));
   $('cT').textContent=c.txt;$('goNew').style.display=ok?'':'none';$('goNew').textContent=go?'New game':'Play';$('goNew').classList.toggle('p',!go);$('goOn').style.display=go?'':'none';
   if(ok)$('lock').textContent='';else{const h=Math.min(bestOf(c.need[0]),c.need[1]);$('lock').innerHTML=`<span>Best run in ${CITIES[c.need[0]].n}<b>${h} of ${c.need[1]} cups</b></span><i style="--p:${h/c.need[1]*100}%"></i>`}}
