@@ -144,19 +144,15 @@ function regeo(r){const old=geo[r];const vs=S.vans.filter(v=>v.r==r),ps=vs.map(v
 /* un café es de una sola ruta: si ya tiene otra, no se puede sumar a esta */
 const routeOf=(i,not=-1)=>S.routes.findIndex((r,j)=>j!=not&&r.on&&r.stops.includes(i));
 function setStops(r,stops){const R=S.routes[r];stops=stops.filter((s,i)=>alive(s)&&stops.indexOf(s)==i&&routeOf(s,r)<0);if(!stops.length)return delRoute(r);R.stops=stops;regeo(r)}
-function addRoute(home,stops){stops=stops.filter(s=>routeOf(s)<0);if(freeRoutes()<1||!stops.length)return -1;const r=S.routes.findIndex(q=>!q.on);S.routes[r]={on:true,home,stops:stops.slice()};buildGeo(r);if(freeVans()<1)takeVan(r);addVan(r);emit('geo',r);return r}
-function delRoute(r){S.routes[r]={on:false,home:0,stops:[]};S.vans=S.vans.filter(v=>v.r!=r);geo[r]=null;fillVans();emit('geo',r)}
+function addRoute(home,stops){stops=stops.filter(s=>routeOf(s)<0);if(freeRoutes()<1||!stops.length)return -1;const r=S.routes.findIndex(q=>!q.on);S.routes[r]={on:true,home,stops:stops.slice()};buildGeo(r);addVan(r);emit('geo',r);return r}
+function delRoute(r){S.routes[r]={on:false,home:0,stops:[]};S.vans=S.vans.filter(v=>v.r!=r);geo[r]=null;emit('geo',r)}
 
-/* --- furgonetas: se acomodan solas; desde la ruta se puede mover una --- */
+/* --- furgonetas: las acomoda el jugador. Las libres (freeVans) esperan en la página; ninguna ruta le quita a otra.
+   Solo una ruta recién dibujada toma sola una libre, si hay --- */
 const vansOn=r=>S.vans.reduce((n,v)=>n+(v.r==r),0);
-const load=r=>S.routes[r].stops.reduce((a,i)=>a+pull(i)*(1+2*S.shops[i].a),0)*(geo[r].len+350);
-const need=(r,n)=>load(r)/Math.max(.2,n), vmaxOf=r=>CT.vmax+S.routes[r].stops.reduce((n,i)=>n+(S.shops[i].hub?1:0),0), full=r=>vansOn(r)>=vmaxOf(r), vanRoom=()=>CT.vmax*S.routeMax+S.shops.filter(s=>s.hub&&!s.lost).length;
+const vmaxOf=r=>CT.vmax+S.routes[r].stops.reduce((n,i)=>n+(S.shops[i].hub?1:0),0), full=r=>vansOn(r)>=vmaxOf(r), vanRoom=()=>CT.vmax*S.routeMax+S.shops.filter(s=>s.hub&&!s.lost).length;
 function addVan(r){if(freeVans()<1||!S.routes[r].on||full(r))return false;S.vans.push({r,s:0,n:0,dir:1,wait:0,load:1,lt:0,g:0,b:null,age:0,jx:0,jy:0});emit('vans');return true}
-/* quita la furgoneta de la ruta que menos la extraña, sin dejar ninguna en cero */
-function takeVan(not){let b=-1,m=1e9;S.routes.forEach((r,i)=>{const n=vansOn(i);if(!r.on||i==not||n<2)return;const v=need(i,n-1);if(v<m){m=v;b=i}});if(b<0)return false;return popVan(b)}
 function popVan(r){let k=-1;S.vans.forEach((v,i)=>{if(v.r==r&&(k<0||v.g<S.vans[k].g))k=i});if(k<0)return false;S.vans.splice(k,1);emit('vans');return true}
-function fillVans(not=-1){while(freeVans()>0){let b=-1,m=-1;S.routes.forEach((r,i)=>{if(!r.on||full(i)||i==not&&S.routes.filter(q=>q.on).length>1)return;const v=need(i,vansOn(i));if(v>m){m=v;b=i}});if(b<0)return;addVan(b)}}
-const moreVans=r=>{if(full(r))return false;if(freeVans()<1&&!takeVan(r))return false;return addVan(r)};
 /* --- hub de bicicletas: un café reparte de lo suyo a los que tiene cerca --- */
 const HUBR=430,HUBL=900;
 const onRoute=i=>S.routes.some(r=>r.on&&r.stops.includes(i));
@@ -164,13 +160,13 @@ const inHub=(a,b)=>{const p=S.shops[a],q=S.shops[b];if(a==b||p.lost||q.lost||q.h
 const hubOf=i=>S.shops.findIndex((h,j)=>h.hub&&!h.lost&&inHub(j,i));
 /* lo que jala un café de su ruta: si es hub, también lo de sus vecinos sin ruta */
 const pull=i=>S.shops[i].r+(S.shops[i].hub?S.shops.reduce((t,s,j)=>t+(inHub(i,j)&&!onRoute(j)?s.r:0),0):0);
-function setHub(i){const s=S.shops[i];if(!s||s.lost||!s.open||s.hub)return false;s.hub=1;s.bt=0;S.place=null;S.vanMax++;fillVans();emit('hub',i);return true}
+function setHub(i){const s=S.shops[i];if(!s||s.lost||!s.open||s.hub)return false;s.hub=1;s.bt=0;S.place=null;S.vanMax++;emit('hub',i);return true}
 function bikesStep(dt){for(let i=0;i<S.shops.length;i++){const h=S.shops[i];if(!h.hub||h.lost||!h.b||(h.bt-=dt)>0)continue;h.bt=.5;if(h.num<5)continue;let b=-1,m=9;
     for(let j=0;j<S.shops.length;j++){const o=S.shops[j];if(S.bikes.some(k=>k.b==j)||!inHub(i,j))continue;const q=o.num/shopCap(o);if(q>(onRoute(j)?.2:.62))continue;const v=q-(o.open?0:1)-o.a;if(v<m){m=v;b=j}}
     if(b<0)continue;const g=Math.min(3,h.num-3);h.num-=g;h.bt=.8;S.bikes.push({a:i,b,g,s:0,len:path(h.d,S.shops[b].d).len})}
   for(let k=S.bikes.length-1;k>=0;k--){const c=S.bikes[k];c.s+=170*dt;if(c.s<c.len)continue;S.bikes.splice(k,1);const h=S.shops[c.a],o=S.shops[c.b];if(!o||o.lost)continue;
     o.num=Math.min(shopCap(o),o.num+c.g*fit(h.b,o)/Math.max(.35,fit(h.b,h)));o.f=h.f;o.m=h.f*fit(h.b,o);o.q100=h.b.q;const was=o.open;if(!was){o.open=true;o.a=0}emit('drop',{i:c.b,got:Math.round(c.g),f:h.f,r:-1,first:!was})}}
-const lessVans=r=>{if(vansOn(r)<2||S.routes.filter(q=>q.on).length<2)return false;popVan(r);fillVans(r);return true};
+const lessVans=r=>popVan(r);
 
 function loading(v,dt){for(const o of S.vans)if(o.r==v.r&&o.load){if(o!=v)return;break}
   v.lt+=dt;if(v.lt<.13)return;const R=S.routes[v.r],h=S.homes[R.home];let want=0;
@@ -206,7 +202,7 @@ function endEvent(){const e=S.ev;S.ev=null;if(e.k=='bridge')setShut(e.b,0);S.evT
 /* la tostaduría a la que más se le pide por cada tambor */
 const busiest=()=>{const d=S.homes.map(()=>0);S.routes.forEach(r=>{if(r.on)for(const i of r.stops)d[r.home]+=demand(S.shops[i])});let b=0,m=-1;S.homes.forEach((h,i)=>{const v=h.drums>3?-1:d[i]/brewOf(h).rate;if(v>m){m=v;b=i}});return b};
 const CARDS={
- van:{n:'Two vans',d:'They join the routes that need them most.',w:4,ok:()=>S.vanMax<vanRoom(),go(){S.vanMax+=2}},
+ van:{n:'Two vans',d:'Put them on the routes you choose.',w:4,ok:()=>S.vanMax<vanRoom(),go(){S.vanMax+=2}},
  route:{n:'New route',d:'One more colour to draw, with its own van.',w:3.4,ok:()=>S.routeMax<7,go(){S.routeMax++;S.vanMax++}},
  drum:{n:'Another drum',d:'Your busiest roastery makes more coffee.',w:3.4,ok:()=>S.homes.some(h=>h.drums<4),go(){S.homes[busiest()].drums++}},
  cap:{n:'Bigger crates',d:'Every van carries two more crates.',w:2.4,ok:()=>S.up.cap<4,go(){S.up.cap++}},
@@ -228,11 +224,11 @@ function deal(){const o=Object.keys(CARDS).filter(k=>CARDS[k].ok()),r=[];
   while(r.length<2&&r.length<o.length)r.push(take(o.filter(k=>!r.includes(k))));if(Math.random()<.5)r.reverse();return r}
 /* Amsterdam regala un hub cada cuatro meses; se coloca al cerrar el barco */
 const gift=()=>{if(S.gift&&CARDS.hub.ok()){S.place='hub'}S.gift=0};
-function choose(k){CARDS[k].go();S.cards=null;gift();fillVans();emit('vans')}
+function choose(k){CARDS[k].go();S.cards=null;gift();emit('vans')}
 function market(){if(CT.gad=='sacks'){const l=BEANS.map((b,i)=>i).filter(i=>limited(i)&&(BEANS[i].q<5||S.month>1)),r=[];while(r.length<3)r.push(l.splice(Math.random()*l.length|0,1)[0]);return r}
   const o=BEANS.map((b,i)=>i).filter(i=>!S.beans.includes(i)),max=S.month<3?4:5,l=o.filter(i=>BEANS[i].q<=max),r=[];while(r.length<3&&l.length)r.push(l.splice(Math.random()*l.length|0,1)[0]);return r.length==3?r:null}
 function buy(l){for(const b of l)addSacks(b,limited(b)?sackOf(b):0);S.market=null;gift();S.fresh=1;emit('beans');if(S.then){S.then=0;S.cards=deal();emit('month')}}
-function newMonth(){S.month++;if(CASH()){S.was=Math.round(S.earn);S.earn=0;emit('month');return}if(CT.gad=='hub'&&S.month%4==1)S.gift=1;if(S.vanMax<vanRoom())S.vanMax++;fillVans();if(CT.gad=='sacks'||S.month%3==1&&S.month>1)S.market=market();if(CT.gad=='sacks')S.then=1;if(!S.market)S.cards=deal();emit('month')}
+function newMonth(){S.month++;if(CASH()){S.was=Math.round(S.earn);S.earn=0;emit('month');return}if(CT.gad=='hub'&&S.month%4==1)S.gift=1;if(S.vanMax<vanRoom())S.vanMax++;if(CT.gad=='sacks'||S.month%3==1&&S.month>1)S.market=market();if(CT.gad=='sacks')S.then=1;if(!S.market)S.cards=deal();emit('month')}
 
 /* --- New York: cada taza paga y la tienda está siempre abierta --- */
 const CASH=()=>CT.gad=='cash';
@@ -243,7 +239,7 @@ const PRICE={van:[80,1.2],route:[140,1.5],drum:[130,1.35],home:[450,1.5],auto:[3
 const BEANP=[0,30,40,90,220,480];
 const price=k=>Math.round(PRICE[k][0]*PRICE[k][1]**(S.got[k]||0)/5)*5;
 const canUp=k=>({van:S.vanMax<vanRoom(),route:S.routeMax<7,drum:S.homes.some(h=>h.drums<4),home:S.homes.length<5,auto:S.homes.some(h=>!h.auto),store:(S.up.store||0)<3,shelf:S.up.shelf<3,cap:S.up.cap<4,speed:S.up.speed<4,cold:S.up.cold<3,back:S.lost>0}[k]);
-function buyUp(k){const p=price(k);if(!CASH()||S.cash<p||!canUp(k))return false;S.cash-=p;S.got[k]=(S.got[k]||0)+1;if(k=='van')S.vanMax++;else CARDS[k].go();fillVans();emit('vans');return true}
+function buyUp(k){const p=price(k);if(!CASH()||S.cash<p||!canUp(k))return false;S.cash-=p;S.got[k]=(S.got[k]||0)+1;if(k=='van')S.vanMax++;else CARDS[k].go();emit('vans');return true}
 function buyBean(b){const p=BEANP[BEANS[b].q];if(!CASH()||S.cash<p||S.beans.includes(b))return false;S.cash-=p;S.beans.push(b);S.fresh=1;return true}
 
 /* --- tostar por lotes: el grano verde llega en carrito desde la Blend House; pasada la marca, lo tostado se hace viejo --- */
@@ -282,7 +278,7 @@ function step(dt){if(S.over||S.cards||S.market||S.place)return;S.t+=dt;S.mt+=dt;
   if(S.mk>0&&(S.mk-=dt)<=0){S.mk=0;S.market=market();if(S.market){emit('month');return}}
   if(S.first){if(S.ev){if(S.t>=S.ev.end)endEvent()}else if(S.month>=3){S.evT-=dt;if(S.evT<=0)startEvent()}}else S.mt=Math.min(S.mt,3);
   if(S.mt>=MONTH){S.mt-=MONTH;newMonth()}}
-function restore(o){loadCity(o.city||'lon');S=o;S.city=CT.id;S.bikes=S.bikes||[];shut.fill(0);flushPaths();modern();if(S.ev&&S.ev.k=='bridge')for(const m of bridges[S.ev.b].mids)shut[m]=1;unshare();geo=[];for(let r=0;r<S.routes.length;r++)buildGeo(r);fillVans()}
+function restore(o){loadCity(o.city||'lon');S=o;S.city=CT.id;S.bikes=S.bikes||[];shut.fill(0);flushPaths();modern();if(S.ev&&S.ev.k=='bridge')for(const m of bridges[S.ev.b].mids)shut[m]=1;unshare();geo=[];for(let r=0;r<S.routes.length;r++)buildGeo(r);}
 /* una partida anterior podía tener un café en dos rutas: se queda en la más corta */
 function unshare(){const seen=new Set();for(const r of S.routes.map((q,i)=>i).filter(i=>S.routes[i].on).sort((a,b)=>S.routes[a].stops.length-S.routes[b].stops.length)){const R=S.routes[r],l=R.stops.filter(i=>!seen.has(i));l.forEach(i=>seen.add(i));if(l.length==R.stops.length)continue;R.stops=l;
     if(!l.length){R.on=false;S.vans=S.vans.filter(v=>v.r!=r)}else for(const v of S.vans)if(v.r==r)Object.assign(v,{s:0,n:0,dir:1,wait:0,load:1,lt:0,g:0,b:null,jx:0,jy:0})}}

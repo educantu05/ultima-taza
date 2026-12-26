@@ -48,6 +48,7 @@ const cartSpr=()=>sprite('cart',30,20,q=>{rr(q,-11,-6.500,22,13,4,'#fff');rr(q,-
 const cartG=[];const cartGeo=i=>{const h=S.homes[i],w=path(S.mill[2],h.d);if(!w)return null;const c=cartG[i];return c&&c.w==w?c.G:(cartG[i]={w,G:lay(w,[0,w.length-1],0)}).G};
 const homeSprite=()=>sprite('home',120,120,q=>{q.save();q.translate(-3,4);q.fillStyle='rgba(70,58,40,.2)';for(const i of[1,3])q.fill(new Path2D(HOUSE[i][0]));q.restore();for(const[d,c]of HOUSE){q.fillStyle=c;q.fill(new Path2D(d))}disc(q,0,14,21,CREAM)});
 const vanSprite=r=>sprite('v'+r,34,22,q=>{rr(q,-12.5,-7,25,14,4,'#fff');rr(q,-11,-5.5,22,11,3,RCOL[r]);rr(q,-9,-3.6,10.5,7.2,1.4,'rgba(255,255,255,.3)');rr(q,4,-4,3.4,8,1.2,'#fff')});
+const vanInk=()=>sprite('vi',34,22,q=>{rr(q,-12.5,-7,25,14,4,'#fff');rr(q,-11,-5.5,22,11,3,INK);rr(q,4,-4,3.4,8,1.2,'#fff')});
 const glow=()=>sprite('glow',120,120,q=>{const a=q.createRadialGradient(0,0,2,0,0,60);a.addColorStop(0,'rgba(255,205,120,.8)');a.addColorStop(.35,'rgba(255,180,90,.25)');a.addColorStop(1,'rgba(255,160,60,0)');q.fillStyle=a;q.fillRect(-60,-60,120,120)});
 const boatSpr=()=>sprite('boat',70,30,q=>{q.fillStyle=INK;q.beginPath();q.moveTo(-28,-8);q.lineTo(14,-8);q.quadraticCurveTo(28,-4,31,0);q.quadraticCurveTo(28,4,14,8);q.lineTo(-28,8);q.closePath();q.fill();rr(q,-24,-5,11,10,2,'#fff');for(let i=0;i<3;i++)rr(q,-9+i*8,-4.5,6.4,9,2,i&1?'#c9ad82':'#dcc39b')});
 
@@ -119,6 +120,13 @@ function gaugeH(h){const R=59,Y=-3,f=clamp(h.stock/stockCap(h),0,1),m=freshMark(
   rr(g,-25,46,50,21,10.500,'#fbf9f4');for(let i=0;i<3;i++){g.save();g.translate(-14+i*14,57.500);g.fillStyle=i<=h.heat?(h.heat==2?RED:AMBER):'#d8d0bf';g.fill(FLAME);g.restore()}}
 /* el aro de un café es lo que le queda: verde, ámbar a la mitad, rojo cuando casi se acaba */
 const lowC=f=>f>=.5?GREEN:f>=.25?AMBER:RED;
+/* vista de calidad: cada café enseña la calidad y la frescura de lo que recibió; cada ruta se pinta según cómo llega el café */
+let qv=store.get('qv')=='1';const QG='#2f7350',QA='#b8690f',QR='#c03c2b';
+const qCol=(q,a)=>q>=a?QG:q>=a-10?QA:QR, fCol=f=>f>=.8?QG:f>=.6?QA:QR;
+function plate(q,f,a){const T_=(t,y)=>{g.fillStyle='#fff';g.fillText(t,0,y)};g.textAlign='center';g.font=`700 21px ${FONT}`;
+  rr(g,-32,-29,64,58,13,'#fbf9f4');g.beginPath();g.roundRect(-29,-26,58,26,[10,10,0,0]);g.fillStyle=qCol(q,a);g.fill();g.beginPath();g.roundRect(-29,1,58,25,[0,0,10,10]);g.fillStyle=fCol(f);g.fill();T_(q,-5.5);g.font=`700 18px ${FONT}`;T_(Math.round(f*100)+'%',20)}
+/* hasta dónde llega fresco (80 %) y pasable (60 %) lo que sale ahora de su tostaduría */
+function freshLine(r,p,lw){const h=S.homes[S.routes[r].home],c=brewOf(h).peak-h.old,v=vanSpeed();g.lineCap='butt';g.lineWidth=lw+2;for(const[col,m]of[[QR,0],[QA,18],[QG,9]]){const l=m?(c+m)*v:1e6;if(l<=0)continue;g.strokeStyle=col;g.setLineDash([l,1e6]);g.stroke(p)}g.setLineDash([]);g.lineCap='round'}
 const wants=s=>!s.open||s.m<.7;
 function draw(dt){
   g.setTransform(1,0,0,1,0,0);drawMap();const s=cam.z*dpr;g.setTransform(s,0,0,s,cw/2-cam.x*s,ch/2-cam.y*s);
@@ -136,8 +144,9 @@ function draw(dt){
   const stub=(x,y,X,Y,c)=>{g.strokeStyle=c;g.lineWidth=lw;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()};
   for(let r=0;r<S.routes.length;r++){const G=geo[r],R=S.routes[r];if(!G||!R.on)continue;const p=rpath[r]||(rpath[r]=linePath(G));g.globalAlpha=draft&&draft.r==r?.25:1;
     if(sel==r){g.strokeStyle='#fff';g.lineWidth=lw+7;g.stroke(p)}else if(nt<.5){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=lw+2;g.stroke(p)}
-    g.strokeStyle=RCOL[r];g.lineWidth=lw;g.stroke(p);const h=S.homes[R.home];stub(G.X[0],G.Y[0],h.x*C+50,h.y*C+50,RCOL[r]);R.stops.forEach((i,q)=>{const a=G.at[q+1],o=S.shops[i];stub(G.X[a],G.Y[a],o.x,o.y,RCOL[r])})}g.globalAlpha=1;
+    g.strokeStyle=RCOL[r];g.lineWidth=lw;if(!vansOn(r))g.setLineDash([lw*1.6,lw*1.9]);if(qv&&vansOn(r))freshLine(r,p,lw);else g.stroke(p);g.setLineDash([]);const h=S.homes[R.home],sc=qv&&vansOn(r)?'#8a8171':RCOL[r];stub(G.X[0],G.Y[0],h.x*C+50,h.y*C+50,sc);R.stops.forEach((i,q)=>{const a=G.at[q+1],o=S.shops[i];stub(G.X[a],G.Y[a],o.x,o.y,sc)})}g.globalAlpha=1;
   if(draft)drawDraft(lw);
+  if(arm>1){const r=vanAt(arX,arY);if(r>=0&&!full(r)){g.strokeStyle='#fff';g.lineWidth=lw+9;g.stroke(rpath[r]);g.strokeStyle=RCOL[r];g.lineWidth=lw+3;g.stroke(rpath[r])}g.save();g.translate(arX,arY-34/cam.z);g.scale(1.5/cam.z,1.5/cam.z);put(r>=0?vanSprite(r):vanInk(),0,0);g.restore()}
   /* furgonetas */
   for(const v of S.vans){const G=geo[v.r];if(!G||v.load&&v.s<1&&v.g==0&&S.vans.find(o=>o.r==v.r&&o.load)!=v)continue;const p=posAt(G,v.s),x=p[0]+v.jx,y=p[1]+v.jy;if(!vis(x,y,30))continue;const a=p[2]+(v.dir<0?Math.PI:0);if(v.a==null||calm)v.a=a;let d=a-v.a;d=Math.atan2(Math.sin(d),Math.cos(d));v.a+=d*Math.min(1,dt*(6+6*speed));
     g.save();g.translate(x,y);g.rotate(v.a);g.scale(k,k);put(vanSprite(v.r),0,0);if(v.g){g.fillStyle='#fff';g.fillRect(-9,-1.3,10.5*v.g/vanCap(),2.6)}g.restore()}
@@ -157,6 +166,7 @@ function draw(dt){
     g.save();g.translate(x,y);g.scale(k,k);put(homeSprite(),0,0);g.lineCap='butt';disc(g,0,14,17,ROAST[mixOf(h).roast]);gaugeH(h);
     g.save();g.translate(0,14);if(!calm&&!resting(h)&&speed)g.rotate(S.t*(.9+.6*h.heat)+hi);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.lineCap='round';g.beginPath();for(let i=0;i<3;i++){const t=i*2.094;g.moveTo(4*Math.cos(t),4*Math.sin(t));g.lineTo(11*Math.cos(t+.5),11*Math.sin(t+.5))}g.stroke();g.restore();
     if(!calm&&!resting(h))for(let i=0;i<=h.heat;i++){const q=(S.t*.3+i/(h.heat+1))%1;g.globalAlpha=(1-q)*.5;disc(g,26+q*11+Math.sin(q*6+i)*2,-49-q*24,3+q*6,burning(h)?'#4a4039':'#fff')}g.globalAlpha=1;
+    if(qv){const c=cup(h);g.save();g.translate(0,4);plate(c.q,fresh(h.old,c.p),40);g.restore()}
     /* colores de ruta que quedan por dibujar */
     const fr=S.routes.map((r,i)=>i).filter(i=>!S.routes[i].on).slice(0,freeRoutes());fr.forEach((r,i)=>{const Y=-4+i*12;disc(g,29,Y,5.4,'#fff');disc(g,29,Y,4,RCOL[r])});g.restore()});
   /* cafés */
@@ -164,7 +174,7 @@ function draw(dt){
   for(let i=0;i<S.shops.length;i++){const o=S.shops[i];if(!o.lost&&(!o.open||o.a>.2)&&(!vis(o.x,o.y,0)||(o.y-y0)*cam.z<safeT-34))alerts.push([o,i]);if(!vis(o.x,o.y,60))continue;const age=S.t-o.t,pop=age<.4&&!calm?.4+.6*Math.sin(Math.min(1,age/.4)*1.9)/.946:1;
     if(nt&&o.open&&!o.lost&&o.num>0){g.globalCompositeOperation='lighter';g.globalAlpha=nt*.6;put(glow(),o.x,o.y,1.1*k);g.globalCompositeOperation='source-over';g.globalAlpha=1}
     g.save();g.translate(o.x,o.y);const on=target==i||sheet&&sheet.k=='shop'&&sheet.i==i;g.scale(pop*k*(on?1.18:1),pop*k*(on?1.18:1));
-    if(o.lost){put(lostSprite(),0,0);if(o.tb>.01){g.lineCap='round';ring(0,0,25,1,'rgba(255,255,255,.8)',4);ring(0,0,25,o.tb,GREEN,4)}}else{const c=COF;if(o.open&&o.z)put(seats(o.z),0,0);put(o.open?shopSprite(o.k):waitSprite(o.k),0,0);
+    if(qv&&o.open&&!o.lost&&o.q100)plate(o.q100,o.f,ask(o));else if(o.lost){put(lostSprite(),0,0);if(o.tb>.01){g.lineCap='round';ring(0,0,25,1,'rgba(255,255,255,.8)',4);ring(0,0,25,o.tb,GREEN,4)}}else{const c=COF;if(o.open&&o.z)put(seats(o.z),0,0);put(o.open?shopSprite(o.k):waitSprite(o.k),0,0);
       const f=clamp(o.num/shopCap(o),0,1);if(o.a>.02){sym(g,o.k,14*Math.sqrt(Math.min(1,o.a)));g.fillStyle=RED;g.fill()}else if(o.open&&f>0){sym(g,o.k,9.500);g.fillStyle=c;g.fill()}
       if(o.open){g.lineCap='butt';ring(0,0,25,1,'#fbf9f4',8);ring(0,0,25,1,f?'#d8d0bf':'rgba(207,74,56,'+(.35+.4*pt)+')',4.500);if(f>.01)ring(0,0,25,f,lowC(f),4.500+(f<.25&&!calm?1.500*pt:0))}
       if(o.hub){rr(g,8,8,25,17,8.5,'#3f8a63');put(bikeSpr(),20.500,16.500,.72)}
@@ -191,7 +201,7 @@ let draft=null,target=-1;
 function shopAt(x,y,f=1){let m=(f*Math.max(26,25/cam.z))**2,b=-1;S.shops.forEach((s,i)=>{if(s.lost&&f!=1.01)return;const d=(s.x-x)**2+(s.y-y)**2;if(d<m){m=d;b=i}});return b}
 function millAt(x,y){const m=S.mill;return!!m&&Math.hypot(m[0]*C+50-x,m[1]*C+50-y)<Math.max(42,32/cam.z)}
 function homeAt(x,y){const m=Math.max(56,32/cam.z);return S.homes.findIndex(h=>Math.hypot(h.x*C+50-x,h.y*C+50-y)<m)}
-function lineAt(x,y){let b=null,m=Math.max(9,13/cam.z);for(let r=0;r<geo.length;r++)if(geo[r]){const[s,d]=nearS(geo[r],x,y);if(d<m){m=d;let q=0;while(q<geo[r].ss.length-2&&geo[r].ss[q+1]<s)q++;b={r,q}}}return b}
+function lineAt(x,y,k=1){let b=null,m=k*Math.max(9,13/cam.z);for(let r=0;r<geo.length;r++)if(geo[r]){const[s,d]=nearS(geo[r],x,y);if(d<m){m=d;let q=0;while(q<geo[r].ss.length-2&&geo[r].ss[q+1]<s)q++;b={r,q}}}return b}
 function begin(h){
   if(h.k=='home'){if(freeRoutes()<1){say('No routes left. Extend one from its last café.');return null}return{r:-1,home:h.i,stops:[],mode:'end'}}
   if(h.k=='shop'){const rs=S.routes.map((r,i)=>i).filter(i=>S.routes[i].on&&S.routes[i].stops.at(-1)==h.i),r=rs.includes(sel)?sel:rs.at(-1);if(r!=null)return{r,home:S.routes[r].home,stops:S.routes[r].stops.slice(),mode:'end'};
@@ -213,11 +223,23 @@ function drawDraft(lw,stop){const d=draft,c=RCOL[d.r>=0?d.r:Math.max(0,S.routes.
   g.lineCap='round';g.lineJoin='round';if(d.pa){g.strokeStyle='#fff';g.lineWidth=lw+5;g.stroke(d.pa);g.strokeStyle=c;g.lineWidth=lw+1;g.stroke(d.pa)}if(d.pb){g.globalAlpha=.65;g.setLineDash([10,9]);g.strokeStyle=c;g.lineWidth=lw+1;g.stroke(d.pb);g.setLineDash([]);g.globalAlpha=1}
   disc(g,d.x,d.y,10/cam.z,c);disc(g,d.x,d.y,4/cam.z,'#fff')}
 function drop(){const d=draft;draft=null;const t=target;target=-1;if(!d)return;if(d.no>=0)say(`${S.shops[d.no].n} is already on the ${RNAME[routeOf(d.no,d.r)]} route.`);
-  if(d.mode=='end'){if(d.r<0){if(d.stops.length){const r=addRoute(d.home,d.stops);if(r>=0&&!vansOn(r))say('No van to spare. The next one comes here.',1)}}else if(d.stops.join()!=S.routes[d.r].stops.join())setStops(d.r,d.stops)}
+  if(d.mode=='end'){if(d.r<0){if(d.stops.length){const r=addRoute(d.home,d.stops);if(r>=0&&!vansOn(r))say('No van ready for this route. Take one off another.',1)}}else if(d.stops.join()!=S.routes[d.r].stops.join())setStops(d.r,d.stops)}
   else if(d.mode=='mid'){if(t>=0){d.stops.splice(d.at,0,t);setStops(d.r,d.stops)}}
   else if(d.toHome>=0){if(freeRoutes()>0)addRoute(d.toHome,d.stops);else say('No routes left. Extend one from its last café.')}
   else if(t>=0){const r=S.routes.findIndex(q=>q.on&&q.stops.includes(t)),q=S.routes[r].stops.slice();q.splice(q.indexOf(t)+1,0,d.stops[0]);setStops(r,q)}
   dirtyUI=1;save()}
+
+/* ---------- CAMIONETAS LIBRES: se arrastran a una ruta, o se toca el botón y luego la ruta ---------- */
+let arm=0,arX=0,arY=0,arP=null; // 0 nada, 1 esperando un toque, 2 arrastrando
+/* la ruta bajo el dedo: su línea o uno de sus cafés */
+function vanAt(x,y){const l=lineAt(x,y,2);if(l)return l.r;const i=shopAt(x,y);return i<0?-1:routeOf(i)}
+function giveVan(r){if(r<0)return false;if(!addVan(r)){say(full(r)?`Narrow streets. ${vmaxOf(r)} vans at most here.`:'No vans ready.');return false}
+  note(PENTA[2+r%5],.055,.3);const n=freeVans();say(`Van added to the ${RNAME[r]} route.${n?` ${n} more ready.`:''}`);if(!n)arm=0;dirtyUI=1;save();return true}
+$('vanP').onpointerdown=e=>{wake();if(!playing||S.place)return;arP=[e.clientX,e.clientY];$('vanP').setPointerCapture(e.pointerId)};
+$('vanP').onpointermove=e=>{if(!arP)return;if(arm<2&&Math.hypot(e.clientX-arP[0],e.clientY-arP[1])>8){arm=2;closeSheet();$('note').className=''}if(arm>1)[arX,arY]=toW(e.clientX,e.clientY)};
+$('vanP').onpointerup=()=>{if(!arP)return;arP=null;if(arm>1){arm=0;if(!giveVan(vanAt(arX,arY))&&!$('note').className)say('Drop the van on a route.')}else tapVan()};
+$('vanP').onpointercancel=()=>{arP=null;arm=0};$('vanP').onclick=e=>{if(!e.detail)tapVan()};
+function tapVan(){arm=arm?0:1;closeSheet();if(!arm)$('note').className='';else say(S.routes.some(r=>r.on)?'Tap a route to give it a van.':'Draw a route first.')}
 
 /* ---------- ENTRADA ---------- */
 const ptr=new Map();let press=null,pinch=null;
@@ -231,12 +253,12 @@ cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.
   if(!press)return;if(!press.mv&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>7){press.mv=true;const h=press.h;if(h&&!S.place&&h.k!='alert'&&h.k!='mill'&&!(h.k=='shop'&&S.shops[h.i].lost)){draft=begin(h);if(!draft)press.dead=true}}
   if(press.mv){if(draft)drag(...toW(e.clientX,e.clientY));else if(!press.dead){auto=false;cam.x-=(e.clientX-press.lx)/cam.z;cam.y-=(e.clientY-press.ly)/cam.z;fix()}}press.lx=e.clientX;press.ly=e.clientY});
 function up(e,cancel){if(!ptr.delete(e.pointerId))return;if(pinch){if(ptr.size<2){pinch=null;press=null}return}const p=press;press=null;if(!p)return;if(cancel){draft=null;target=-1;return}
-  if(p.mv){if(draft)drop();return}const h=p.h;if(S.place){if(!(h&&h.k=='shop'&&setHub(h.i)))say('Tap an open café to give it bikes.');dirtyUI=1;return}if(!h){sel=-1;closeSheet();return}
+  if(p.mv){if(draft)drop();return}const h=p.h;if(S.place){if(!(h&&h.k=='shop'&&setHub(h.i)))say('Tap an open café to give it bikes.');dirtyUI=1;return}if(arm){const r=vanAt(...toW(p.x,p.y));if(r<0){arm=0;$('note').className=''}else giveVan(r);return}if(!h){sel=-1;closeSheet();return}
   if(h.k=='alert'){const s=S.shops[h.i];auto=false;fly(s.x,s.y);openSheet('shop',h.i)}else if(h.k=='home')openSheet('home',h.i);else if(h.k=='mill')openBench(S.homes[0].bl);else if(h.k=='shop')openSheet('shop',h.i);else openSheet('route',h.r)}
 cv.addEventListener('pointerup',e=>up(e));cv.addEventListener('pointercancel',e=>up(e,1));
 addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('.ov,#sheet,#bench'))return;e.preventDefault();if(!playing)return;auto=false;const mouse=!e.ctrlKey&&(e.deltaMode==1||(!e.deltaX&&Math.abs(e.deltaY)>=100));if(e.ctrlKey||mouse)zoomAt(e.clientX,e.clientY,Math.exp(-clamp(e.deltaMode==1?e.deltaY*30:e.deltaY,-140,140)*(e.ctrlKey?.011:.0022)));else{goal=null;cam.x+=e.deltaX/cam.z;cam.y+=e.deltaY/cam.z;fix()}},{passive:false});
 for(const t of['gesturestart','gesturechange','contextmenu'])addEventListener(t,e=>e.preventDefault());
-addEventListener('keydown',e=>{if(!playing||e.metaKey||e.ctrlKey||document.querySelector('.ov.on,#bench.on'))return;const k=e.key;if(k==' '){e.preventDefault();setSpeed(speed?0:1)}else if(k=='1')setSpeed(1);else if(k=='2'||k=='3')setSpeed(2.5);else if(k=='b')openBench(S.homes[0].bl);else if(k=='Escape'){closeSheet();draft=null;press=null}else if(k=='+'||k=='=')zoomAt(innerWidth/2,innerHeight/2,1.25);else if(k=='-')zoomAt(innerWidth/2,innerHeight/2,.8)});
+addEventListener('keydown',e=>{if(!playing||e.metaKey||e.ctrlKey||document.querySelector('.ov.on,#bench.on'))return;const k=e.key;if(k==' '){e.preventDefault();setSpeed(speed?0:1)}else if(k=='1')setSpeed(1);else if(k=='2'||k=='3')setSpeed(2.5);else if(k=='q')setQ(!qv);else if(k=='b')openBench(S.homes[0].bl);else if(k=='Escape'){arm=0;closeSheet();draft=null;press=null}else if(k=='+'||k=='=')zoomAt(innerWidth/2,innerHeight/2,1.25);else if(k=='-')zoomAt(innerWidth/2,innerHeight/2,.8)});
 
 /* ---------- PANELES CHICOS: una ruta o un café ---------- */
 let sheet=null;
@@ -269,7 +291,7 @@ function openSheet(k,i){sheet={k,i};let h='';if(k=='route'){sel=i;const R=S.rout
     else h+='<div class="tk"><span class="meter"><i id="tb"></i></span><p id="sub"></p></div><div class="near" id="near"></div>'}
   $('sheet').innerHTML=h;$('sheet').className='on';liveSheet();if(k=='shop'&&S.shops[i].lost)frameTitan(i)}
 function liveSheet(){if(!sheet)return;const el=$('sheet');
-  if(sheet.k=='route'){if(!geo[sheet.i])return;const n=vansOn(sheet.i),R=S.routes[sheet.i],a=geo[sheet.i].len/vanSpeed(),p=brewOf(S.homes[R.home]).peak;set('rv',$('rv'),n+(n==1?' van':' vans'));set('sub',$('sub'),a<=p?'Fresh all the way to the last stop.':'The last stop gets stale coffee.');$('sub').className=a<=p?'':'bad';el.querySelector('[data-a=vm]').disabled=n<2||S.routes.filter(r=>r.on).length<2;return}
+  if(sheet.k=='route'){if(!geo[sheet.i])return;const n=vansOn(sheet.i),R=S.routes[sheet.i],a=geo[sheet.i].len/vanSpeed(),p=brewOf(S.homes[R.home]).peak;set('rv',$('rv'),n+(n==1?' van':' vans'));set('sub',$('sub'),a<=p?'Fresh all the way to the last stop.':'The last stop gets stale coffee.');$('sub').className=a<=p?'':'bad';if(!n){set('sub',$('sub'),freeVans()?'No van here. Add one of the free ones.':'No van here. Take one off another route.');$('sub').className='bad'}el.querySelector('[data-a=vm]').disabled=n<1;el.querySelector('[data-a=vp]').disabled=freeVans()<1||full(sheet.i);return}
   if(sheet.k=='home')return liveHome(S.homes[sheet.i]);
   const s=S.shops[sheet.i];if(s.lost)return liveTitan(s);const on=onRoute(sheet.i)||CT.gad=='hub'&&hubOf(sheet.i)>=0;let t='',bad=1;const a=ask(s),cp=shopCap(s);
   if(!s.open){t=picky(s)&&s.q100&&s.q100<a?'It sent that coffee back.':on?'Opens with its first delivery.':'Draw a route here to open it.';bad=0}else if(!on)t='Draw a route here to keep it stocked.';else if(s.num<=0)t='Out of coffee.';else if(picky(s)&&s.q100&&s.q100<a)t=`It sent that coffee back.`;else if(s.q100&&s.q100<a-3)t=`Better coffee would last longer here.`;else if(s.f<.8)t='Coffee arrives stale.';
@@ -280,7 +302,7 @@ function liveTitan(s){const l=nearOf(sheet.i),n=l.filter(stocked).length,key=l.j
   $('tb').style.width=clamp(s.tb||0,0,1)*100+'%';
   set('sub',$('sub'),!l.length?'Open a café nearby to begin.':n==l.length?'Customers are coming back to you.':n?'Stock all of these to go faster.':'Titan is gaining. Stock these cafés.');$('sub').className=n?'':'bad'}
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!sheet)return;const d=b.dataset;
-  if(d.a=='close')closeSheet();else if(d.a=='auto'){S.homes[sheet.i].auto=1;note(PENTA[4],.045,.2);liveSheet();save()}else if(d.a=='heat'){const h=S.homes[sheet.i];h.heat=+d.h;if(h.auto)h.auto=2;note(PENTA[1+2*h.heat],.045,.2);liveSheet();save()}else if(d.a=='bl'){S.homes[sheet.i].bl=+d.b;note(PENTA[d.b%8],.045,.2);liveSheet();save()}else if(d.a=='mill')openBench(S.homes[sheet.i].bl,sheet.i);else if(d.a=='vp'){if(!moreVans(sheet.i))say(full(sheet.i)?`Narrow streets. ${vmaxOf(sheet.i)} vans at most here.`:'Every other route needs its van.');liveSheet()}else if(d.a=='vm'){lessVans(sheet.i);liveSheet()}else if(d.a=='del'){const r=sheet.i;closeSheet();delRoute(r)}
+  if(d.a=='close')closeSheet();else if(d.a=='auto'){S.homes[sheet.i].auto=1;note(PENTA[4],.045,.2);liveSheet();save()}else if(d.a=='heat'){const h=S.homes[sheet.i];h.heat=+d.h;if(h.auto)h.auto=2;note(PENTA[1+2*h.heat],.045,.2);liveSheet();save()}else if(d.a=='bl'){S.homes[sheet.i].bl=+d.b;note(PENTA[d.b%8],.045,.2);liveSheet();save()}else if(d.a=='mill')openBench(S.homes[sheet.i].bl,sheet.i);else if(d.a=='vp'){if(!addVan(sheet.i))say(full(sheet.i)?`Narrow streets. ${vmaxOf(sheet.i)} vans at most here.`:'No vans ready. Take one off another route first.');liveSheet()}else if(d.a=='vm'){lessVans(sheet.i);liveSheet()}else if(d.a=='del'){const r=sheet.i;closeSheet();delRoute(r)}
   else if(d.a=='rm'){const i=sheet.i;setStops(+d.r,S.routes[+d.r].stops.filter(q=>q!=i));openSheet('shop',i)}});
 
 /* ---------- LA TOSTADURÍA: pantalla completa, el reloj se detiene mientras mezclas ---------- */
@@ -341,9 +363,12 @@ $('done').onclick=()=>{const bk=backTo;bench=-1;gd=-1;rd=false;$('bench').classN
 const memo={};const set=(id,el,v)=>{if(el&&(memo[id]!==v||el.textContent!==v)){memo[id]=v;el.textContent=v}};
 function setSpeed(v){speed=v;for(const b of $('spd').children){const on=+b.dataset.s==v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
 $('spd').onclick=e=>{const b=e.target.closest('button');if(b)setSpeed(+b.dataset.s)};
+function setQ(v){qv=v;store.set('qv',v?1:0);$('qB').classList.toggle('on',v);$('qB').setAttribute('aria-pressed',v);$('leg').classList.toggle('on',v)}
+$('qB').onclick=()=>{setQ(!qv);note(PENTA[qv?5:2],.045,.2)};setQ(qv);
 $('zh').onclick=()=>{auto=true;frameCity();dirtyUI=1};
 const usd=v=>'$'+Math.floor(v).toLocaleString('en-GB');
 function hud(){if(CASH())set('cash',$('cashN'),usd(S.cash));set('cup',$('cups'),S.cups.toLocaleString('en-GB')+(S.cups==1?' cup':' cups'));const y=S.month/12|0;set('when',$('when'),MONTHS[S.month%12]+(y?`, year ${y+1}`:''));liveSheet();if(T>noteT&&$('note').className)$('note').className='';if(S.place&&!$('note').className)say('Tap a café to give it bikes.');
+  {const n=S.over?0:freeVans();set('van',$('vanN'),n+' ready');$('vanP').classList.toggle('has',n>0);$('vanP').classList.toggle('arm',arm>0);if(!n&&arm<2)arm=0;if(memo.vh!=(n>0)){memo.vh=n>0;dirtyUI=1}}
   $('zh').classList.toggle('on',!auto);document.body.classList.toggle('night',night()>.5);
   if(!dirtyUI)return;dirtyUI=0;$('lives').innerHTML=S.lost?[0,1,2].map(i=>`<i class="${i<S.lost?'gone':''}"></i>`).join(''):'';$('lives').setAttribute('aria-label',`Cafés lost: ${S.lost} of 3. Tap to win one back.`);safeT=$('top').getBoundingClientRect().bottom+26}
 
@@ -356,7 +381,7 @@ function marketBtn(){const b=$('takeB');b.disabled=took.length!=2;b.textContent=
 $('mark').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.b;if(took.includes(i))took=took.filter(q=>q!=i);else{if(took.length>1)took.shift();took.push(i)}$('markI').innerHTML=info(i);note(PENTA[i%8],.04,.2);marketBtn()};
 /* ---------- LA TIENDA DE NEW YORK: el reloj se detiene mientras compras ---------- */
 let tab='up',was2=1;const UPS=['van','route','drum','home','auto','store','shelf','cap','speed','cold'];
-const upInfo=k=>k=='van'?['One more van','It joins the route that needs it most.']:k=='drum'?['Another drum',S.homes.some(h=>h.drums<4)?`${S.homes[busiest()].n} roasts more coffee.`:'Every roastery is full.']:k=='auto'?['Head roaster',(h=>h?`Sets the heat at ${h.n} for you.`:'Every roastery has one.')(S.homes.find(h=>!h.auto))]:[CARDS[k].n,CARDS[k].d];
+const upInfo=k=>k=='van'?['One more van','Put it on the route you choose.']:k=='drum'?['Another drum',S.homes.some(h=>h.drums<4)?`${S.homes[busiest()].n} roasts more coffee.`:'Every roastery is full.']:k=='auto'?['Head roaster',(h=>h?`Sets the heat at ${h.n} for you.`:'Every roastery has one.')(S.homes.find(h=>!h.auto))]:[CARDS[k].n,CARDS[k].d];
 const tag=(p,ok,done)=>`<span class="pr${done?' dn':ok?'':' no'}">${done||usd(p)}</span>`;
 function drawShop(){$('shopC').textContent=usd(S.cash);for(const b of $('shopT').children){const on=b.dataset.t==tab;b.className=on?'on':'';b.setAttribute('aria-pressed',on)}
   $('shopL').className=tab;$('shopL').innerHTML=tab=='up'?[...(S.lost?['back']:[]),...UPS].map(k=>{const[n,d]=upInfo(k),can=canUp(k),p=price(k),ok=can&&S.cash>=p;return`<button data-k="${k}" ${ok?'':'aria-disabled="true"'}>${cardArt(k)}<div><h3>${n}</h3><p>${d}</p></div>${tag(p,ok,can?'':'Max')}</button>`}).join('')
@@ -374,7 +399,7 @@ $('cards').onclick=e=>{const b=e.target.closest('button');if(!b||!S.cards)return
 function gameOver(){const was_=CIDS.filter(openC).length,b=Math.max(S.cups,bestOf(CT.id)),rec=S.cups>=b&&S.cups>0;store.set(key('best',CT.id),b);store.del(key('save',CT.id));const nw=CIDS.filter(openC).length>was_&&CIDS.find(i=>CITIES[i].need&&CITIES[i].need[0]==CT.id);$('overT').textContent=`Titan took ${CT.n}`;$('overP').textContent=nw?`${CITIES[nw].n} is open. It plays by its own rules.`:rec?'Your best run so far.':'Best run: '+b.toLocaleString('en-GB')+' cups.';$('oC').textContent=S.cups.toLocaleString('en-GB');$('oM').textContent=S.month;closeSheet();draft=null;show('over',true);note(110,.12,1.5,'sawtooth')}
 const save=()=>{if(playing&&S&&!S.over)store.set(key('save',CT.id),JSON.stringify(S))};
 const CIDS=Object.keys(CITIES);
-function enter(o){useCity(o?o.city||'lon':pickC);if(o)restore(o);else newGame();bikeG.clear();rpath.length=0;fx.length=0;hint.g=hint.p=null;draft=null;bench=-1;$('bench').className='';for(const i of['start','over','menu','deal','market','shop'])show(i,false);document.body.className='';$('cash').style.display=CASH()?'':'none';document.documentElement.classList.toggle('cash',CASH());$('note').className='';playing=true;dirtyUI=1;pend='';closeSheet();auto=true;if(o&&o._z){cam={...o._z};auto=false}else frameCity();setSpeed(1);store.set('city',CT.id);if(S.cards||S.market)boatIn();if(!S.first)say('Someone nearby wants to open a café.')}
+function enter(o){useCity(o?o.city||'lon':pickC);if(o)restore(o);else newGame();bikeG.clear();rpath.length=0;fx.length=0;hint.g=hint.p=null;draft=null;arm=0;arP=null;bench=-1;$('bench').className='';for(const i of['start','over','menu','deal','market','shop'])show(i,false);document.body.className='';$('cash').style.display=CASH()?'':'none';document.documentElement.classList.toggle('cash',CASH());$('note').className='';playing=true;dirtyUI=1;pend='';closeSheet();auto=true;if(o&&o._z){cam={...o._z};auto=false}else frameCity();setSpeed(1);store.set('city',CT.id);if(S.cards||S.market)boatIn();if(!S.first)say('Someone nearby wants to open a café.')}
 const saved=id=>{try{const o=JSON.parse(store.get(key('save',id)));return o&&o.v==2&&!o.over?o:null}catch{return null}};
 $('goNew').onclick=()=>{wake();enter()};$('goOn').onclick=()=>{wake();enter(saved(pickC))};$('again').onclick=()=>{pickC=CT.id;enter()};
 /* pantalla de inicio: un póster por ciudad; el que queda al centro es el elegido */
