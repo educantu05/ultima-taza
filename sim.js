@@ -29,7 +29,7 @@ const HEAT=[{n:'Low',q:4,r:.7},{n:'Medium',q:0,r:1},{n:'High',q:-8,r:1.45}];
 const KEEP=[5,4,2,0,-2,-4,-6];
 const RCOL=['#cf4a38','#35607f','#3f8a63','#d98a2b','#7d5a94','#2f9a9a','#b9507a'];
 const RNAME=['Red','Blue','Green','Amber','Violet','Teal','Pink'];
-const LANE=[0,7,-7,13,-13,18,-18];
+const LANE=[0,9,-9,17,-17,22,-22];
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const NAMES=['The Grey Cat','Two Sugars','Corner Room','Fogbound','Inkwell','Little Spoon','Crumbs','The Umbrella','Good Morning','Cinnamon','Broken Teapot','Flannel','Steam','Platform One','Second Cup','Bread & Cream','Doodle','The Postcard','Half Moon','White Noise','The Scarf','Matchbox','Slow Clock','Clover','Soot','The Latchkey','Sunday','Blackbird','Low Cloud','Corkboard','Compass','The Lantern','Butterfly','Tramline','First Shift','Leaky Roof','Hazel','Second Floor','The Hallway','Thin Rain','South Side','Toasted','The Jug','Five & Ten','Almanac','The Jetty','Sugar Lump','Window Seat','Whirl','Rooftop'];
 const MONTH=160, MAXSHOPS=70;
@@ -91,7 +91,7 @@ const spawnGap=()=>Math.max(40,82-S.month*2.6);
 /* un café bien surtido crece: más mesas y más tazas. Hasta dos veces */
 const GROW=[MONTH*1.1,MONTH*2.6];
 const dayMul=()=>{const p=S.mt/MONTH;return p<.28?1.3:p<.68?1:.62};
-const night=()=>{const p=S.mt/MONTH;return p<.06&&S.month?1-p/.06:p<.66?0:p<.8?(p-.66)/.14:1};
+const night=()=>{const p=S.mt/MONTH;return p<.04&&S.month?1-p/.04:p<.68?0:p<.75?(p-.68)/.07:1};
 const demand=s=>CT.hard*s.r*(1+.2*(s.z||0))*(1+.03*S.month+.002*S.month*S.month)*dayMul()*(S.ev&&S.ev.k=='rush'&&Math.hypot(s.x-S.ev.x,s.y-S.ev.y)<S.ev.r?2:1);
 const fresh=(a,p)=>a<=p?1:Math.max(.4,1-(a-p)/45);
 const freeRoutes=()=>S.routeMax-S.routes.filter(r=>r.on).length, freeVans=()=>S.vanMax-S.vans.length;

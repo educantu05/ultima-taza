@@ -12,7 +12,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
    ask: calidad que pide cada tipo de café. rise: cuánto sube al mes. sack: tazas por costal según la clase del grano. cash: dinero al empezar, pay: lo que paga una taza según el tipo de café, base y heat: ritmo del tueste. need: [ciudad, tazas] para abrirla. first: celda del primer café. */
 const CITIES={
 lon:{id:'lon',n:'London',lv:1,fmt:'Classic',txt:'The original game: routes, blends and the monthly boat. Lose three cafés and Titan takes the city.',vmax:99,gad:'',need:null,first:[22,12],see:[21,13],poster:{bg:'#dbe5e6',street:'#e8efee',park:'#a9c6a0',water:'#4c86a6',ink:['#cf4a38','#2e2823'],lines:[[[21,10],[17,10,1],[17,13],[19,13],[19,17,1],[23,17,1]],[[21,10],[24,10,1],[24,7,1]]]},hard:1,start:2,
- col:{WATER:'#8eb4c6',LITE:'#98bccd',GREEN:'#c5d5b2'},
+ col:{WATER:'#4a8db8',LITE:'#5b9cc5',GREEN:'#b2d094'},
  water:[{w:58,s:[[-6,21],[-2,21.8],[2,22.5],[6,22],[10,22.1],[13.4,20.6],[15.4,17.6],[17,15.4],[20.5,14.5],[25,15],[28.6,15.3],[30.4,17.4],[30.9,21],[32.4,23.4],[34.8,22.6],[35.4,19],[36.5,15.8],[39.4,14.7],[43,15.6],[46,16.2],[50,17]]}],
  parks:[{r:[[5,10,6,3],[7,9,4,1]],pond:[840,1170,130,26]},{r:[[13,2,4,4]],pond:[1480,470,70,30]},{r:[[11,15,3,1]],pond:[1250,1553,80,14]},{r:[[33,6,4,2]],pond:[3560,705,60,24]},{r:[[36,23,4,3]]},{r:[[6,24,3,2]],pond:[760,2520,50,24]},{r:[[22,22,3,2]]},{r:[[25,3,2,1]]},{r:[[3,3,2,2]]},{r:[[17,25,2,2]]}],
  lm:[
@@ -24,7 +24,7 @@ lon:{id:'lon',n:'London',lv:1,fmt:'Classic',txt:'The original game: routes, blen
  extra(){cell[ci(17,16)]='lm'},
  bridges(){bridge(1,4,22,'Putney Bridge');bridge(1,8,21,'Chelsea Bridge');bridge(1,11,21,'Vauxhall Bridge');bridge(0,18,14,'Westminster Bridge');bridge(1,19,14,'Waterloo Bridge');bridge(1,22,14,'Blackfriars Bridge');bridge(1,25,14,'London Bridge');bridge(1,28,15,'Tower Bridge');bridge(0,20,30,'Rotherhithe Bridge');bridge(0,21,34,'Blackwall Bridge');bridge(1,40,14,'Woolwich Bridge');}},
 ams:{id:'ams',n:'Amsterdam',lv:2,fmt:'Bike hubs',txt:'Narrow streets: two vans per route at most. Bike hubs supply the cafés around them.',vmax:2,gad:'hub',need:null,first:[20,9],see:[23.5,12],poster:{bg:'#f4e2cb',street:'#f9ebd9',park:'#a9c48e',water:'#3f8f8a',ink:['#dd7a3b','#2e2823'],lines:[[[23,8],[20,8,1],[20,13,1],[22,13],[22,16,1]],[[23,8],[26,8],[26,13,1],[27,13],[27,16,1]]]},hard:1,start:3,rows:1,
- col:{WATER:'#86aeab',LITE:'#93b8b4',GREEN:'#bfd3a6'},
+ col:{WATER:'#4b9a9c',LITE:'#5ca9aa',GREEN:'#b2d094'},
  water:[{w:74,s:[[-10,2.3],[-6,2.3],[0,2],[6,2.3],[12,2.1],[18,1.8],[24,2],[30,2.3],[36,2],[42,1.7],[48,2],[52,2]]},
   {w:26,p:[[17.5,2],[17.5,9.5],[19.5,11.5],[26.5,11.5],[28.5,9.5],[28.5,2]]},
   {w:26,p:[[14.5,2],[14.5,11.5],[17.5,14.5],[28.5,14.5],[31.5,11.5],[31.5,2]]},
@@ -37,7 +37,7 @@ ams:{id:'ams',n:'Amsterdam',lv:2,fmt:'Bike hubs',txt:'Narrow streets: two vans p
  areas:[['Dam',22,7,0],['Nieuwmarkt',26,9,1],['Jordaan',9,11,2],['Negen Straatjes',13,8,3],['Westerpark',4,8,1],['Oud-West',5,19,0],['Leidseplein',14,19,4],['Museumplein',16,23,2],['De Pijp',20,26,3],['Rembrandtplein',25,16,1],['Weesperzijde',28,20,0],['Plantage',37,9,2],['Kattenburg',33,7,4],['Oost',37,21,3],['Rivierenbuurt',27,27,1],['Zeeburg',41,8,0],['Watergraafsmeer',40,27,2],['Zuid',13,27,4]],
  bridges(){autoBridges(.46,['Magere Brug','Torensluis','Blauwbrug','Hogesluis','Nieuwe Amstelbrug','Berlagebrug','Leidsebrug','Halvemaansbrug','Staalmeestersbrug','Papiermolensluis'])}},
 ist:{id:'ist',n:'Istanbul',lv:3,fmt:'Limited beans',txt:'Fine beans come in sacks, and they run out. Save your best blend for the tasting rooms.',vmax:99,gad:'sacks',ask:[22,32,53],rise:1.3,sack:[0,0,0,55,40,30],need:null,first:[21,10],see:[26.7,11.5],open:2,fine:['Galata','Beyoğlu','Karaköy','Cihangir','Nişantaşı','Beşiktaş','Şişli','Ortaköy'],poster:{bg:'#f0dcd3',street:'#f7e9e2',park:'#adc39a',water:'#3c7d9c',ink:['#7d5a94','#d98a2b'],lines:[[[23.6,10],[23.6,6.5,1],[26,6.5,1]],[[31,7.5,1],[31,12,1]]]},hard:1,start:3,
- col:{WATER:'#86b3c4',LITE:'#91bccc',GREEN:'#c6d3aa'},
+ col:{WATER:'#3f8fb6',LITE:'#509dc3',GREEN:'#b9cf8f'},
  water:[{w:135,s:[[33,-12],[32,-5],[30.8,2],[28.6,7],[28.8,12],[27,17],[26.4,22],[27.4,27],[28,33],[28,40]]},
   {w:78,s:[[-10,4],[-5,4.6],[1,5.6],[7,8.2],[12,11.8],[17,13.6],[22,13.8],[27.5,14.5],[32,15]]},
   {w:150,s:[[-12,30],[-5,29.8],[5,29.4],[14,29.8],[22,29.3],[31,29.8],[40,29.4],[48,29.8],[56,30]]}],
@@ -48,7 +48,7 @@ ist:{id:'ist',n:'Istanbul',lv:3,fmt:'Limited beans',txt:'Fine beans come in sack
  bridges(){for(const b of[[1,8,'Haliç Bridge'],[1,13,'Unkapanı Bridge'],[1,18,'Atatürk Bridge'],[1,22,'Galata Bridge'],[0,4,'Fatih Bridge'],[0,9,'Bosphorus Bridge'],[0,21,'Eurasia Crossing']])bridge(b[0],b[1],wetAt(b[0],b[1]),b[2])}},
 nyc:{id:'nyc',n:'New York',lv:4,fmt:'Cash and upgrades',txt:'Every cup pays. Spend it whenever you like, and watch the heat: the roasteries never stop.',vmax:99,gad:'cash',need:null,first:[20,15],see:[19.5,14.5],
  cash:120,base:.3,heat:[.4,1,1.9],pay:[3,4,6],poster:{bg:'#ece3cf',street:'#f6efdf',park:'#9fc095',water:'#4a7fa0',ink:['#cf4a38','#35607f'],lines:[[[18,13],[16,13],[16,18,1],[19,18,1]],[[18,13],[21,13],[21,16,1],[24,16,1]]]},hard:1,start:2,
- col:{WATER:'#88b0c6',LITE:'#93b9cd',GREEN:'#bfd3a8'},
+ col:{WATER:'#4f8ab4',LITE:'#5f98c0',GREEN:'#adcd92'},
  water:[{w:120,s:[[10.2,-10],[10.5,-4],[10.8,2],[11,8],[11.3,14],[12,19],[13.6,24],[16,29],[17.5,35],[18,40]]},
   {w:92,s:[[31,-10],[30.5,-4],[29.4,1],[27.6,5],[26.6,10],[27,14],[26.2,18.4],[23.2,22],[19.6,25],[16.6,29],[15,34],[14,38]]}],
  parks:[{r:[[19,4,4,6]],pond:[2100,620,90,46]},{r:[[33,23,3,3]],pond:[3480,2490,60,26]},{r:[[37,8,4,3]],pond:[3920,960,70,24]},{r:[[17,19,2,1]]},{r:[[6,22,3,2]]},{r:[[4,6,2,3]]},{r:[[31,14,2,2]]}],
@@ -159,7 +159,11 @@ if(CT.rows)for(const w of WW.slice(1))for(let i=4;i<w.n-4;i+=5)for(const q of[-1
 trees.sort((a,b)=>a[1]-b[1]);}
 
 /* ---------- PINTOR: todo liso, un tono por cosa ---------- */
-const INK='#2e2823',STREET='#e3ddcf',BLOCK='#f6f2e8',SHADE='#d5cebd';
+const INK='#2e2823';
+/* dos versiones del mismo mapa: el día crema y la noche café oscuro. L luz, M media, D sombra, E sombra honda de cada techo */
+const DAY={street:'#e5d9c1',clear:'229,217,193',block:'#f7eeda',cast:'#cdbfa8',L:'#fffaec',M:'#f1e6cf',D:'#e2d5bd',E:'#d3c5ae',bank:'#d2c4a8',flow:'rgba(255,255,255,.34)',tree:['#84b06b','#6d9d57'],treeS:'rgba(70,95,50,.25)',deck:'#a8754f',rail:['#efe5cf','#b3a48a','#6f6557'],hall:'#cbbfa8'};
+const DARK={street:'#221c19',clear:'34,28,25',block:'#3b3430',cast:'#171210',L:'#49413b',M:'#403833',D:'#342d29',E:'#2c2623',bank:'#1a1512',flow:'rgba(255,255,255,.07)',tree:['#2f5a3c','#264b32'],treeS:'rgba(0,0,0,.3)',deck:'#e8b865',rail:['#2b2421','#51473f','#8d8071'],hall:'#6b5f52',WATER:'#16222e',LITE:'#1b2b3a',GREEN:'#234231'};
+let PAL=DAY;
 function buildWater(){WW=CT.water.map(course);RX=WW[0].X;RY=WW[0].Y;RN=WW[0].n;
   WW.forEach((w,k)=>{const p=w.river=new Path2D(),f=w.flow=new Path2D();w.X.forEach((x,i)=>i?p.lineTo(x,w.Y[i]):p.moveTo(x,w.Y[i]));
     for(let q=0;q<(k?w.n/16|0:70);q++){const s=rnd(q,1+k,40)*(w.n-40)|0,o=(rnd(q,2+k,41)-.5)*2*(w.w-14),l=10+rnd(q,3+k,42)*(k?14:26)|0;if(s<0)continue;for(let i=0;i<l;i++){const a=s+i,dx=w.X[a+1]-w.X[a],dy=w.Y[a+1]-w.Y[a],m=Math.hypot(dx,dy)||1,x=w.X[a]-dy/m*o,y=w.Y[a]+dx/m*o;i?f.lineTo(x,y):f.moveTo(x,y)}}})}
@@ -173,36 +177,45 @@ const rect=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 function tri(g,a,b,c,d,e,f){g.moveTo((a+c)/2,(b+d)/2);g.arcTo(c,d,e,f,8);g.arcTo(e,f,a,b,8);g.arcTo(a,b,c,d,8);g.closePath()}
 function shape(g,b,dx,dy,c){const x=b.X+dx,y=b.Y+dy,w=b.W,h=b.Hh;g.fillStyle=c;g.beginPath();
   if(b.k=='diag'){const q=19;tri(g,x,y,x+w-q,y,x,y+h-q);tri(g,x+w,y+q,x+w,y+h,x+q,y+h)}else if(CT.rows&&b.k=='flat'&&b.w*b.h==1&&!'home first'.includes(cell[ci(b.x,b.y)])&&rnd(b.x,b.y,60)<.6){const u=(w-8)/3;for(let i=0;i<3;i++)g.roundRect(x+i*(u+4),y+(i==1?0:3),u,h-(i==1?0:6),5)}else g.roundRect(x,y,w,h,10);g.fill()}
-/* techos: relieve muy suave para que la ciudad no se vea plana */
-function roof_(g,b){if(b.k!='flat'||b.X===undefined||CT.rows&&b.w*b.h==1||'home first lm'.includes(cell[ci(b.x,b.y)]))return;const r=rnd(b.x,b.y,71),x=b.X,y=b.Y,w=b.W,h=b.Hh,D='#ebe4d4',L='#fdfbf5',M='#f1ebdd';
+/* techos: la luz llega de arriba a la izquierda. Cinco formas, nada más */
+function roof_(g,b){if(b.k=='station'||b.X===undefined)return;const r=rnd(b.x,b.y,71),x=b.X,y=b.Y,w=b.W,h=b.Hh,{L,M,D,E}=PAL,X=x+w,Y=y+h;
+  if(b.k=='diag'){return}
+  if(CT.rows&&b.w*b.h==1&&!'home first'.includes(cell[ci(b.x,b.y)])&&rnd(b.x,b.y,60)<.6){const u=(w-8)/3;for(let i=0;i<3;i++){const a=x+i*(u+4),o=i==1?0:3;rr(g,a+u/2,y+o,u/2,h-2*o,[0,5,5,0],D);rect(g,a+u/2-1,y+o,2,h-2*o,L)}return}
   g.save();g.beginPath();g.roundRect(x,y,w,h,10);g.clip();
-  if(r<.26){const v=h>w;v?(rect(g,x+w/2,y,w/2,h,D),rect(g,x+w/2-1.2,y,2.4,h,L)):(rect(g,x,y+h/2,w,h/2,D),rect(g,x,y+h/2-1.2,w,2.4,L))}
-  else if(r<.44){const q=Math.min(w,h)*.42;poly(g,D,x+w,y,x+w,y+h,x+w-q,y+h-q,x+w-q,y+q);poly(g,'#e3dbc8',x,y+h,x+w,y+h,x+w-q,y+h-q,x+q,y+h-q);poly(g,M,x,y,x+q,y+q,x+q,y+h-q,x,y+h);rect(g,x+q,y+q,Math.max(2,w-2*q),Math.max(2,h-2*q),L)}
-  else if(r<.6){const v=w>=h,n=Math.round((v?w:h)/15);for(let i=0;i<n;i++)v?rect(g,x+i*w/n+w/n*.55,y,w/n*.45,h,D):rect(g,x,y+i*h/n+h/n*.55,w,h/n*.45,D)}
-  else if(r<.82){g.strokeStyle=D;g.lineWidth=4;g.beginPath();g.roundRect(x+10,y+10,w-20,h-20,5);g.stroke();rr(g,x+w-32,y+18,13,13,2,D)}
-  else{rr(g,x+w*.3,y+h*.3,w*.4,h*.4,5,'#ddd5c3');rr(g,x+w*.3+4,y+h*.3+4,w*.4-4,h*.4-4,4,'#cfdabb')}
+  const big=w*h>16e3,q=Math.min(w,h);
+  /* meseta: bordes biselados y el centro plano */
+  const mesa=q=>{poly(g,L,x,y,X,y,X-q,y+q,x+q,y+q);poly(g,M,x,y,x+q,y+q,x+q,Y-q,x,Y);poly(g,D,X,y,X,Y,X-q,Y-q,X-q,y+q);poly(g,E,x,Y,x+q,Y-q,X-q,Y-q,X,Y);rect(g,x+q-.5,y+q-.5,w-2*q+1,h-2*q+1,PAL.block)};
+  if(big?r<.3:r<.44)mesa(big?16:12);
+  else if(big?r<.52:r<.68){const m=q/2;if(w>=h){poly(g,L,x,y,X,y,X-m,y+m,x+m,y+m);poly(g,E,x,Y,x+m,y+m,X-m,y+m,X,Y)}else{poly(g,L,x,y,X,y,x+m,y+m);poly(g,E,x,Y,X,Y,X-m,Y-m)}
+    if(w>=h){poly(g,M,x,y,x+m,y+m,x,Y);poly(g,D,X,y,X,Y,X-m,y+m)}else{poly(g,M,x,y,x+m,y+m,x+m,Y-m,x,Y);poly(g,D,X,y,X,Y,X-m,Y-m,X-m,y+m)}}
+  else if(r<.84){const v=w>=h,n=Math.max(2,Math.round((v?w:h)/(big?24:36)));for(let i=0;i<n;i++)v?(rect(g,x+(i+.5)*w/n,y,w/n/2,h,D),rect(g,x+(i+.5)*w/n-1,y,2,h,L)):(rect(g,x,y+(i+.5)*h/n,w,h/n/2,D),rect(g,x,y+(i+.5)*h/n-1,w,2,L))}
+  else if(big&&r<.93){mesa(10);const u=Math.min(w,h)*.22;for(const i of[0,1])for(const j of[0,1])rr(g,x+w/2+(i?5:-u-5),y+h/2+(j?5:-u-5),u,u,3,PAL.g||CT.col.GREEN)}
+  else mesa(6);
   g.restore()}
-function railPaint(g,hit){if(!RAIL)return;const x=RAIL.x,y0=RAIL.up?0:RAIL.y,y1=RAIL.up?RAIL.y:H;if(!hit(x-24,y0,48,y1-y0,10))return;rect(g,x-19,y0,30,y1-y0,'rgba(90,75,50,.16)');rect(g,x-14,y0,28,y1-y0,'#e9e2d2');g.strokeStyle='#b7ab95';g.lineWidth=3;g.beginPath();for(let y=y0+6;y<y1;y+=14){g.moveTo(x-9,y);g.lineTo(x+9,y)}g.stroke();rect(g,x-7.5,y0,2.4,y1-y0,'#7d7364');rect(g,x+5.100,y0,2.4,y1-y0,'#7d7364')}
+function railPaint(g,hit){if(!RAIL)return;const x=RAIL.x,y0=RAIL.up?0:RAIL.y,y1=RAIL.up?RAIL.y:H;if(!hit(x-24,y0,48,y1-y0,10))return;rect(g,x-19,y0,30,y1-y0,'rgba(90,75,50,.16)');rect(g,x-14,y0,28,y1-y0,PAL.rail[0]);g.strokeStyle=PAL.rail[1];g.lineWidth=3;g.beginPath();for(let y=y0+6;y<y1;y+=14){g.moveTo(x-9,y);g.lineTo(x+9,y)}g.stroke();rect(g,x-7.5,y0,2.4,y1-y0,PAL.rail[2]);rect(g,x+5.100,y0,2.4,y1-y0,PAL.rail[2])}
 function parkPath(g,r,m){g.beginPath();for(const a of r)g.roundRect(a[0]*C+m,a[1]*C+m,a[2]*C-2*m,a[3]*C-2*m,38)}
-function paint(g,x0,y0,x1,y1){
-  const{WATER,LITE,GREEN}=CT.col,hit=(x,y,w,h,m=0)=>x+w+m>x0&&x-m<x1&&y+h+m>y0&&y-m<y1;
-  rect(g,x0,y0,x1-x0,y1-y0,STREET);
+const deckPaint=(g,b)=>{const v=b.v,w=30,L=b.e1-b.e0;v?rect(g,b.x0-w/2,b.e0,w,L,PAL.street):rect(g,b.e0,b.y0-w/2,L,w,PAL.street);
+  g.strokeStyle=PAL.deck;g.lineWidth=3;g.lineCap='round';g.beginPath();for(const s of[-1,1])v?(g.moveTo(b.x0+s*w/2,b.e0-3),g.lineTo(b.x0+s*w/2,b.e1+3)):(g.moveTo(b.e0-3,b.y0+s*w/2),g.lineTo(b.e1+3,b.y0+s*w/2));g.stroke()};
+/* n = pintar la noche */
+function paint(g,x0,y0,x1,y1,n){
+  PAL=n?DARK:DAY;const{WATER,LITE,GREEN}=n?DARK:CT.col,{street,block,cast}=PAL,hit=(x,y,w,h,m=0)=>x+w+m>x0&&x-m<x1&&y+h+m>y0&&y-m<y1;PAL.g=GREEN;
+  rect(g,x0,y0,x1-x0,y1-y0,street);
   for(const p of PARKS){if(!p.r.some(r=>hit(r[0]*C,r[1]*C,r[2]*C,r[3]*C,20)))continue;g.fillStyle=GREEN;parkPath(g,p.r,14);g.fill();
     if(p.pond){const o=p.pond;g.fillStyle=WATER;g.beginPath();g.ellipse(o[0],o[1],o[2]*.8,o[3]*.8,-.12,0,7);g.fill()}}
   const vis=builds.filter(b=>hit(b.X,b.Y,b.W,b.Hh,16)),edge=b=>cell[ci(b.x,b.y)]=='edge';
-  for(const b of vis)shape(g,b,-5,6,SHADE);
-  for(const b of vis)if(edge(b))shape(g,b,0,0,BLOCK);
+  for(const b of vis){shape(g,b,3.5,4,cast);shape(g,b,7,8,cast)}
+  for(const b of vis)if(edge(b))shape(g,b,0,0,block);
   g.lineCap='butt';g.lineJoin='round';const st=(p,w,c)=>{g.lineWidth=w;g.strokeStyle=c;g.stroke(p)};
-  for(const w of WW)st(w.river,2*w.w+7,'#d3cbb8');for(const w of WW)st(w.river,2*w.w,WATER);for(const w of WW)st(w.river,2*w.w-(w.w>50?34:22),LITE);g.lineCap='round';for(const w of WW)st(w.flow,1.6,'rgba(255,255,255,.3)');
-  for(const b of vis)if(!edge(b)){shape(g,b,0,0,BLOCK);roof_(g,b);
-    if(b.k=='station'){const x=b.X+16,y=b.Y+18,w=b.W-32,h=b.Hh-36;g.strokeStyle='#8a8171';g.lineWidth=2.4;g.beginPath();g.roundRect(x,y,w,h,5);for(let i=1;i<3;i++){g.moveTo(x+10,y+h*i/3);g.lineTo(x+w-10,y+h*i/3)}g.stroke()}}
+  for(const w of WW)st(w.river,2*w.w+8,PAL.bank);for(const w of WW)st(w.river,2*w.w,WATER);for(const w of WW)st(w.river,2*w.w-(w.w>50?34:22),LITE);g.lineCap='round';for(const w of WW)st(w.flow,1.8,PAL.flow);
+  for(const b of vis)if(!edge(b)){shape(g,b,0,0,block);roof_(g,b);
+    if(b.k=='station'){const x=b.X+16,y=b.Y+18,w=b.W-32,h=b.Hh-36;g.strokeStyle=PAL.rail[1];g.lineWidth=2.6;g.beginPath();g.roundRect(x,y,w,h,5);for(let i=1;i<3;i++){g.moveTo(x+10,y+h*i/3);g.lineTo(x+w-10,y+h*i/3)}g.stroke()}}
   railPaint(g,hit);
-  for(const b of builds)if(RAIL&&b.k=='station'&&b.Y<RAIL.y&&b.Y+b.Hh>RAIL.y&&b.X<RAIL.x&&b.X+b.W>RAIL.x&&hit(b.X,b.Y,b.W,b.Hh)){rr(g,b.X,b.Y,b.W,b.Hh,10,'#3a312a');for(let i=0;i<4;i++)rr(g,b.X+12,b.Y+11+i*14,b.W-24,8,3,'#cbbfa8')}
-  for(const b of bridges){if(!hit(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0,60))continue;const v=b.v,w=26,L=b.e1-b.e0;v?rect(g,b.x0-w/2,b.e0,w,L,STREET):rect(g,b.e0,b.y0-w/2,L,w,STREET);
-    g.strokeStyle='#a08f78';g.lineWidth=2.6;g.lineCap='round';g.beginPath();for(const s of[-1,1])v?(g.moveTo(b.x0+s*w/2,b.e0),g.lineTo(b.x0+s*w/2,b.e1)):(g.moveTo(b.e0,b.y0+s*w/2),g.lineTo(b.e1,b.y0+s*w/2));g.stroke()}
-  for(const t of trees)if(hit(t[0],t[1],0,0,20)){disc(g,t[0]-2,t[1]+3,t[2]*.8,'rgba(90,110,80,.22)');disc(g,t[0],t[1],t[2]*.8,'#9dba8c')}
+  for(const b of builds)if(RAIL&&b.k=='station'&&b.Y<RAIL.y&&b.Y+b.Hh>RAIL.y&&b.X<RAIL.x&&b.X+b.W>RAIL.x&&hit(b.X,b.Y,b.W,b.Hh)){rr(g,b.X,b.Y,b.W,b.Hh,10,'#3a312a');for(let i=0;i<4;i++)rr(g,b.X+12,b.Y+11+i*14,b.W-24,8,3,PAL.hall)}
+  for(const b of bridges)if(hit(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0,60))deckPaint(g,b);
+  for(const t of trees)if(hit(t[0],t[1],0,0,20)){disc(g,t[0]+3,t[1]+4,t[2]*.95,PAL.treeS);disc(g,t[0],t[1],t[2]*.95,PAL.tree[1]);disc(g,t[0]-t[2]*.18,t[1]-t[2]*.2,t[2]*.68,PAL.tree[0])}
   /* los bordes de la ciudad se desvanecen */
-  const F=300,fade=(a,b,c,d,x,y,w,h)=>{if(!hit(x,y,w,h))return;const q=g.createLinearGradient(a,b,c,d);q.addColorStop(0,STREET);q.addColorStop(1,'rgba(227,221,207,0)');g.fillStyle=q;g.fillRect(x,y,w,h)};
+  const F=300,fade=(a,b,c,d,x,y,w,h)=>{if(!hit(x,y,w,h))return;const q=g.createLinearGradient(a,b,c,d);q.addColorStop(0,street);q.addColorStop(1,`rgba(${PAL.clear},0)`);g.fillStyle=q;g.fillRect(x,y,w,h)};
   fade(0,0,F,0,0,0,F,H);fade(W,0,W-F,0,W-F,0,F,H);fade(0,0,0,F,0,0,W,F);fade(0,H,0,H-F,0,H-F,W,F);
+  PAL=DAY;
 }
 loadCity('lon');
