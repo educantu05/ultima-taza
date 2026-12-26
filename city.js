@@ -70,6 +70,10 @@ function bank(x,y){let r=1e9;for(const w of WW){let m=1e12;for(let i=0;i<w.n;i++
 let PARKS=[],LM=[],HOMES=[],STATIONS=[],AREAS=[];
 function area(x,y){let m=1e9,r;for(const a of AREAS){const d=(a[1]-x)**2+(a[2]-y)**2;if(d<m){m=d;r=a}}return r}
 
+/* --- tren: un viaducto recto de una estación a la orilla de la ciudad. Solo se dibuja: las calles no cambian --- */
+let RAIL=null;const onRail=(x,y)=>!!RAIL&&x==RAIL.c&&y>=RAIL.a&&y<=RAIL.b;
+function findRail(){RAIL=null;let m=1e9;for(const l of LM)if(l.k=='station')for(let c=l.r[0];c<l.r[0]+l.r[2];c++)for(const up of[0,1]){const a=up?0:l.r[1]+1,b=up?l.r[1]-1:GH-1;let bad=b-a<5;for(let y=a;y<=b&&!bad;y++){const t=cell[ci(c,y)];if('water park home first lm edge'.includes(t||'-')||c==CT.first[0]&&Math.abs(y-CT.first[1])<2)bad=true}
+    const v=Math.hypot(c-HOMES[0][0],l.r[1]-HOMES[0][1]);if(!bad&&v<m){m=v;RAIL={c,a,b,up,x:c*C+50,y:(l.r[1]+.5)*C,n:l.n}}}}
 /* --- celdas --- */
 const ci=(x,y)=>y*GW+x, cell=new Array(GW*GH).fill(null);     // tipo por celda
 const inR=(r,x,y)=>x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];
@@ -160,7 +164,7 @@ function buildWater(){WW=CT.water.map(course);RX=WW[0].X;RY=WW[0].Y;RN=WW[0].n;
   WW.forEach((w,k)=>{const p=w.river=new Path2D(),f=w.flow=new Path2D();w.X.forEach((x,i)=>i?p.lineTo(x,w.Y[i]):p.moveTo(x,w.Y[i]));
     for(let q=0;q<(k?w.n/16|0:70);q++){const s=rnd(q,1+k,40)*(w.n-40)|0,o=(rnd(q,2+k,41)-.5)*2*(w.w-14),l=10+rnd(q,3+k,42)*(k?14:26)|0;if(s<0)continue;for(let i=0;i<l;i++){const a=s+i,dx=w.X[a+1]-w.X[a],dy=w.Y[a+1]-w.Y[a],m=Math.hypot(dx,dy)||1,x=w.X[a]-dy/m*o,y=w.Y[a]+dx/m*o;i?f.lineTo(x,y):f.moveTo(x,y)}}})}
 function loadCity(id){if(CT&&CT.id==id)return false;CT=CITIES[id];PARKS=CT.parks;LM=CT.lm;HOMES=CT.homes;AREAS=CT.areas;STATIONS=LM.filter(l=>l.k=='station').map(l=>({n:l.n,x:(l.r[0]+l.r[2]/2)*C,y:(l.r[1]+.5)*C}));
-  buildWater();buildCells();buildNet();buildTrees();flushPaths();return true}
+  buildWater();buildCells();buildNet();findRail();buildTrees();flushPaths();return true}
 const poly=(g,c,...p)=>{g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill()};
 const rr=(g,x,y,w,h,r,c)=>{g.beginPath();g.roundRect(x,y,w,h,r);if(c){g.fillStyle=c;g.fill()}};
 const disc=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
@@ -169,6 +173,16 @@ const rect=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 function tri(g,a,b,c,d,e,f){g.moveTo((a+c)/2,(b+d)/2);g.arcTo(c,d,e,f,8);g.arcTo(e,f,a,b,8);g.arcTo(a,b,c,d,8);g.closePath()}
 function shape(g,b,dx,dy,c){const x=b.X+dx,y=b.Y+dy,w=b.W,h=b.Hh;g.fillStyle=c;g.beginPath();
   if(b.k=='diag'){const q=19;tri(g,x,y,x+w-q,y,x,y+h-q);tri(g,x+w,y+q,x+w,y+h,x+q,y+h)}else if(CT.rows&&b.k=='flat'&&b.w*b.h==1&&!'home first'.includes(cell[ci(b.x,b.y)])&&rnd(b.x,b.y,60)<.6){const u=(w-8)/3;for(let i=0;i<3;i++)g.roundRect(x+i*(u+4),y+(i==1?0:3),u,h-(i==1?0:6),5)}else g.roundRect(x,y,w,h,10);g.fill()}
+/* techos: relieve muy suave para que la ciudad no se vea plana */
+function roof_(g,b){if(b.k!='flat'||b.X===undefined||CT.rows&&b.w*b.h==1||'home first lm'.includes(cell[ci(b.x,b.y)]))return;const r=rnd(b.x,b.y,71),x=b.X,y=b.Y,w=b.W,h=b.Hh,D='#ebe4d4',L='#fdfbf5',M='#f1ebdd';
+  g.save();g.beginPath();g.roundRect(x,y,w,h,10);g.clip();
+  if(r<.26){const v=h>w;v?(rect(g,x+w/2,y,w/2,h,D),rect(g,x+w/2-1.2,y,2.4,h,L)):(rect(g,x,y+h/2,w,h/2,D),rect(g,x,y+h/2-1.2,w,2.4,L))}
+  else if(r<.44){const q=Math.min(w,h)*.42;poly(g,D,x+w,y,x+w,y+h,x+w-q,y+h-q,x+w-q,y+q);poly(g,'#e3dbc8',x,y+h,x+w,y+h,x+w-q,y+h-q,x+q,y+h-q);poly(g,M,x,y,x+q,y+q,x+q,y+h-q,x,y+h);rect(g,x+q,y+q,Math.max(2,w-2*q),Math.max(2,h-2*q),L)}
+  else if(r<.6){const v=w>=h,n=Math.round((v?w:h)/15);for(let i=0;i<n;i++)v?rect(g,x+i*w/n+w/n*.55,y,w/n*.45,h,D):rect(g,x,y+i*h/n+h/n*.55,w,h/n*.45,D)}
+  else if(r<.82){g.strokeStyle=D;g.lineWidth=4;g.beginPath();g.roundRect(x+10,y+10,w-20,h-20,5);g.stroke();rr(g,x+w-32,y+18,13,13,2,D)}
+  else{rr(g,x+w*.3,y+h*.3,w*.4,h*.4,5,'#ddd5c3');rr(g,x+w*.3+4,y+h*.3+4,w*.4-4,h*.4-4,4,'#cfdabb')}
+  g.restore()}
+function railPaint(g,hit){if(!RAIL)return;const x=RAIL.x,y0=RAIL.up?0:RAIL.y,y1=RAIL.up?RAIL.y:H;if(!hit(x-24,y0,48,y1-y0,10))return;rect(g,x-19,y0,30,y1-y0,'rgba(90,75,50,.16)');rect(g,x-14,y0,28,y1-y0,'#e9e2d2');g.strokeStyle='#b7ab95';g.lineWidth=3;g.beginPath();for(let y=y0+6;y<y1;y+=14){g.moveTo(x-9,y);g.lineTo(x+9,y)}g.stroke();rect(g,x-7.5,y0,2.4,y1-y0,'#7d7364');rect(g,x+5.100,y0,2.4,y1-y0,'#7d7364')}
 function parkPath(g,r,m){g.beginPath();for(const a of r)g.roundRect(a[0]*C+m,a[1]*C+m,a[2]*C-2*m,a[3]*C-2*m,38)}
 function paint(g,x0,y0,x1,y1){
   const{WATER,LITE,GREEN}=CT.col,hit=(x,y,w,h,m=0)=>x+w+m>x0&&x-m<x1&&y+h+m>y0&&y-m<y1;
@@ -180,8 +194,10 @@ function paint(g,x0,y0,x1,y1){
   for(const b of vis)if(edge(b))shape(g,b,0,0,BLOCK);
   g.lineCap='butt';g.lineJoin='round';const st=(p,w,c)=>{g.lineWidth=w;g.strokeStyle=c;g.stroke(p)};
   for(const w of WW)st(w.river,2*w.w+7,'#d3cbb8');for(const w of WW)st(w.river,2*w.w,WATER);for(const w of WW)st(w.river,2*w.w-(w.w>50?34:22),LITE);g.lineCap='round';for(const w of WW)st(w.flow,1.6,'rgba(255,255,255,.3)');
-  for(const b of vis)if(!edge(b)){shape(g,b,0,0,BLOCK);
+  for(const b of vis)if(!edge(b)){shape(g,b,0,0,BLOCK);roof_(g,b);
     if(b.k=='station'){const x=b.X+16,y=b.Y+18,w=b.W-32,h=b.Hh-36;g.strokeStyle='#8a8171';g.lineWidth=2.4;g.beginPath();g.roundRect(x,y,w,h,5);for(let i=1;i<3;i++){g.moveTo(x+10,y+h*i/3);g.lineTo(x+w-10,y+h*i/3)}g.stroke()}}
+  railPaint(g,hit);
+  for(const b of builds)if(RAIL&&b.k=='station'&&b.Y<RAIL.y&&b.Y+b.Hh>RAIL.y&&b.X<RAIL.x&&b.X+b.W>RAIL.x&&hit(b.X,b.Y,b.W,b.Hh)){rr(g,b.X,b.Y,b.W,b.Hh,10,'#3a312a');for(let i=0;i<4;i++)rr(g,b.X+12,b.Y+11+i*14,b.W-24,8,3,'#cbbfa8')}
   for(const b of bridges){if(!hit(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0,60))continue;const v=b.v,w=26,L=b.e1-b.e0;v?rect(g,b.x0-w/2,b.e0,w,L,STREET):rect(g,b.e0,b.y0-w/2,L,w,STREET);
     g.strokeStyle='#a08f78';g.lineWidth=2.6;g.lineCap='round';g.beginPath();for(const s of[-1,1])v?(g.moveTo(b.x0+s*w/2,b.e0),g.lineTo(b.x0+s*w/2,b.e1)):(g.moveTo(b.e0,b.y0+s*w/2),g.lineTo(b.e1,b.y0+s*w/2));g.stroke()}
   for(const t of trees)if(hit(t[0],t[1],0,0,20)){disc(g,t[0]-2,t[1]+3,t[2]*.8,'rgba(90,110,80,.22)');disc(g,t[0],t[1],t[2]*.8,'#9dba8c')}
